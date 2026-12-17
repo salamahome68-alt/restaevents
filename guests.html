@@ -34,9 +34,11 @@ button{width:100%;margin-top:14px;padding:12px;border-radius:30px;border:1px sol
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.hash.slice(1)), id=q.get('e')||'';
-if(q.get('n'))$('title').textContent='حضور فرح '+q.get('n');
+const title=n=>$('title').textContent='حضور فرح '+n;
+if(q.get('n'))title(q.get('n'));
+else if(/^[a-f0-9]{12}$/.test(id))fetch(`${DB_URL}/wedding_invites/${id}.json`).then(r=>r.json()).then(o=>o&&o.groom&&title(o.groom+' و '+o.bride)).catch(()=>{});
 async function load(){
-  if(!/^[a-f0-9]{24}$/.test(id)){$('msg').textContent='اللينك مش سليم';return}
+  if(!/^([a-f0-9]{12}){1,2}$/.test(id)){$('msg').textContent='اللينك مش سليم';return}
   if(!DB_URL){$('msg').textContent='قاعدة البيانات لسه مش متوصلة';return}
   try{
     const r=await fetch(`${DB_URL}/wedding_rsvps/${id}.json`); if(!r.ok)throw 0;

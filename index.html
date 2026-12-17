@@ -30,8 +30,18 @@ button:disabled{opacity:.5}
 </style>
 </head>
 <body>
-<div class="wrap" id="builder">
+<div class="wrap hide" id="login">
+  <h1>دخول الموظفين</h1>
+  <label for="email">الإيميل</label><input id="email" type="email" dir="ltr" autocomplete="username">
+  <label for="pass">كلمة السر</label><input id="pass" type="password" dir="ltr" autocomplete="current-password">
+  <button id="signin">دخول</button>
+  <p id="lmsg" style="text-align:center;margin-top:10px"></p>
+</div>
+
+<div class="wrap hide" id="builder">
   <h1>إنشاء دعوة</h1>
+  <label for="old">تعديل دعوة موجودة؟ الصق لينكها</label><input id="old" dir="ltr">
+  <button id="load" class="alt">تحميل بيانات الدعوة</button>
   <label for="groom">اسم العريس</label><input id="groom" maxlength="30" value="أحمد">
   <label for="bride">اسم العروسة</label><input id="bride" maxlength="30" value="سارة">
   <label for="when">التاريخ والساعة</label><input id="when" type="datetime-local">
@@ -39,7 +49,9 @@ button:disabled{opacity:.5}
   <label for="place">المكان</label><input id="place" maxlength="80" value="فندق ريستا بورسعيد">
   <label for="map">لينك الموقع على خرائط جوجل (اختياري)</label><input id="map" type="url" dir="ltr">
   <button id="preview">معاينة الدعوة</button>
-  <button id="copy" class="alt">إنشاء لينكات الدعوة</button>
+  <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
+  <button id="fresh" class="alt hide">دعوة جديدة</button>
+  <button id="logout" class="alt">خروج</button>
   <p id="msg" style="text-align:center;margin-top:10px;font-size:14px"></p>
   <div id="links" class="hide">
     <label for="link">لينك الدعوة (للمعازيم)</label><input id="link" dir="ltr" readonly><button class="alt" data-copy="link">نسخ لينك الدعوة</button>
@@ -85,11 +97,13 @@ button:disabled{opacity:.5}
 <script>
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
+const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
 const keys=['groom','bride','when','hall','place','map'];
 let data, timer, preview;
-const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
 let eventId, eventFor;
+const base=()=>location.href.split('#')[0];
 const d=new Date(Date.now()+30*864e5); d.setHours(20,0,0,0);
 $('when').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
 
@@ -105,7 +119,7 @@ function show(o,isPreview){
   document.querySelector('[data-f=date]').textContent=w.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' - '+w.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
   document.querySelector('[data-f=venue]').textContent=[o.hall,o.place].filter(Boolean).join('، ');
   $('maplink').href=/^https:\/\//i.test(o.map||'')?o.map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.place||'');
-  $('builder').classList.add('hide'); $('invite').classList.remove('hide');
+  view(''); $('invite').classList.remove('hide');
   $('cover').classList.remove('open'); $('thanks').textContent=''; lock(!isPreview&&!!sent(o.id));
   $('back').classList.toggle('hide',!isPreview);
   clearInterval(timer); tick(); timer=setInterval(tick,1000); scrollTo(0,0);
@@ -135,15 +149,51 @@ async function rsvp(coming){
   }catch(e){lock(false);$('thanks').textContent='التسجيل ماتمش، جرب تاني'}
 }
 $('preview').onclick=()=>{const o=read(); valid(o)?show(o,true):$('msg').textContent='اكتب الأسماء والتاريخ'};
-$('copy').onclick=()=>{
+const view=id=>['login','builder'].forEach(v=>$(v).classList.toggle('hide',v!==id));
+let token=null; try{token=sessionStorage.getItem('staff_token')}catch(e){}
+function setToken(t){token=t;try{t?sessionStorage.setItem('staff_token',t):sessionStorage.removeItem('staff_token')}catch(e){}}
+$('signin').onclick=async()=>{
+  $('lmsg').textContent='جاري الدخول...';
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value,returnSecureToken:true})});
+    if(!r.ok)throw 0;
+    setToken((await r.json()).idToken); $('pass').value=''; $('lmsg').textContent=''; view('builder');
+  }catch(e){$('lmsg').textContent='الإيميل أو كلمة السر غلط، أو الاتصال ضعيف'}
+};
+$('pass').onkeydown=e=>{if(e.key==='Enter')$('signin').click()};
+$('logout').onclick=()=>{setToken(null);view('login')};
+function newInvite(){
+  eventId=eventFor=null; $('old').value=''; $('links').classList.add('hide'); $('fresh').classList.add('hide'); $('msg').textContent='';
+}
+$('fresh').onclick=()=>{newInvite();['groom','bride','map'].forEach(k=>$(k).value='')};
+function showLinks(){
+  $('link').value=base()+'#i='+eventId;
+  $('olink').value=new URL('guests.html',base()).href+'#e='+eventId;
+  $('links').classList.remove('hide'); $('fresh').classList.remove('hide');
+}
+const getInvite=async id=>{const r=await fetch(`${DB_URL}/wedding_invites/${id}.json`);if(!r.ok)throw 0;return r.json()};
+$('load').onclick=async()=>{
+  const m=$('old').value.match(/#[ie]=([a-f0-9]{12})(?![a-f0-9])/);
+  if(!m){$('msg').textContent='اللينك ده مش لينك دعوة قصير';return}
+  try{
+    const o=await getInvite(m[1]); if(!o){$('msg').textContent='الدعوة مش موجودة';return}
+    keys.forEach(k=>$(k).value=o[k]||''); eventId=m[1]; eventFor=[o.groom,o.bride].join('|'); showLinks();
+    $('msg').textContent='عدّل البيانات ودوس حفظ، اللينك هيفضل زي ما هو';
+  }catch(e){$('msg').textContent='مقدرناش نحمل الدعوة'}
+};
+$('copy').onclick=async()=>{
   const o=read(); if(!valid(o)){$('msg').textContent='اكتب الأسماء والتاريخ';return}
-  // نفس العروسين والميعاد = نفس سجل الردود، حتى لو عدلت المكان
   const who=[o.groom,o.bride].join('|');
-  if(eventFor!==who){eventId=newId();eventFor=who}
-  o.id=eventId;
-  $('link').value=location.href.split('#')[0]+'#d='+enc(o);
-  $('olink').value=new URL('guests.html',location.href.split('#')[0]).href+'#e='+o.id+'&n='+encodeURIComponent(o.groom+' و '+o.bride);
-  $('links').classList.remove('hide'); $('msg').textContent='احفظ اللينكين';
+  // تغيير الأسماء في دعوة محفوظة = تعديل لها لو المستخدم وافق، غير كده دعوة جديدة
+  const id=eventId&&(eventFor===who||confirm('الأسماء اتغيرت. دوس موافق لتعديل نفس الدعوة، أو إلغاء لعمل دعوة جديدة'))?eventId:newId();
+  $('copy').disabled=true; $('msg').textContent='جاري الحفظ...';
+  try{
+    const r=await fetch(`${DB_URL}/wedding_invites/${id}.json?auth=${encodeURIComponent(token)}`,{method:'PUT',body:JSON.stringify(o)});
+    if(r.status===401||r.status===403){setToken(null);view('login');$('lmsg').textContent='سجل دخول تاني، ولو اتكرر يبقى الحساب مش متضاف كموظف';$('msg').textContent='';return}
+    if(!r.ok)throw 0;
+    eventId=id; eventFor=who; showLinks(); $('msg').textContent='اتحفظت. احفظ اللينكين';
+  }catch(e){$('msg').textContent='الحفظ ماتمش، جرب تاني'}
+  finally{$('copy').disabled=false}
 };
 document.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=async()=>{
   const f=$(btn.dataset.copy);
@@ -152,10 +202,18 @@ document.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=async()=>{
 $('open').onclick=()=>$('cover').classList.add('open');
 $('yes').onclick=()=>rsvp(true);
 $('no').onclick=()=>rsvp(false);
-$('back').onclick=()=>{clearInterval(timer);$('invite').classList.add('hide');$('builder').classList.remove('hide')};
-function route(){
-  if(!location.hash.startsWith('#d='))return;
-  try{const o=dec(location.hash.slice(3)); if(valid(o))show(o,false)}catch(e){$('msg').textContent='اللينك مش سليم'}
+$('back').onclick=()=>{clearInterval(timer);$('invite').classList.add('hide');view('builder')};
+async function route(){
+  const h=location.hash;
+  try{
+    if(h.startsWith('#i=')){
+      const id=h.slice(3); if(!/^[a-f0-9]{12}$/.test(id))throw 0;
+      const o=await getInvite(id); if(!o||!valid(o))throw 0;
+      show({...o,id},false);
+    }else if(h.startsWith('#d=')){ // لينكات النسخة الأولى
+      const o=dec(h.slice(3)); if(!valid(o))throw 0; show(o,false);
+    }else view(token?'builder':'login');
+  }catch(e){document.body.innerHTML='<p style="text-align:center;padding:60px 20px">الدعوة مش متاحة، تأكد من اللينك أو جرب تاني</p>'}
 }
 addEventListener('hashchange',route); route();
 </script>
