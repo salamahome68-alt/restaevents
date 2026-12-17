@@ -45,7 +45,7 @@ button:disabled{opacity:.5}
   <label for="groom">اسم العريس</label><input id="groom" maxlength="30">
   <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
   <label for="when">التاريخ والساعة</label><input id="when" type="datetime-local">
-  <label for="hall">القاعة</label><input id="hall" maxlength="50" value="قاعة الأفراح">
+  <label for="hall">القاعة</label><input id="hall" maxlength="50">
   <label for="place">المكان</label><input id="place" maxlength="80" value="فندق ريستا بورسعيد">
   <button id="preview">معاينة الدعوة</button>
   <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
@@ -84,7 +84,7 @@ button:disabled{opacity:.5}
       <h2>تأكيد الحضور</h2>
       <label for="gname">اسمك</label><input id="gname" maxlength="40">
       <label for="gnum">عدد الحضور</label>
-      <select id="gnum"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      <input id="gnum" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="اكتب العدد">
       <button id="yes">جاي إن شاء الله</button>
       <button id="no" class="alt">معتذر</button>
       <p id="thanks" style="text-align:center;margin-top:10px"></p>
@@ -143,11 +143,13 @@ function lock(done){
 async function rsvp(coming){
   const name=$('gname').value.trim();
   if(!name){$('thanks').textContent='اكتب اسمك الأول';return}
+  const num=Number($('gnum').value);
+  if(coming&&!(Number.isInteger(num)&&num>=1&&num<=999)){$('thanks').textContent='اكتب عدد الحضور';return}
   if(preview){$('thanks').textContent='دي معاينة، الرد مش هيتسجل';return}
   if(!DB_URL||!data.id){$('thanks').textContent='التسجيل لسه مش متفعل';return}
   lock(true); $('thanks').textContent='جاري التسجيل...';
   try{
-    const r=await fetch(`${DB_URL}/wedding_rsvps/${data.id}.json`,{method:'POST',body:JSON.stringify({name,count:coming?+$('gnum').value:0,coming,at:{'.sv':'timestamp'}})});
+    const r=await fetch(`${DB_URL}/wedding_rsvps/${data.id}.json`,{method:'POST',body:JSON.stringify({name,count:coming?num:0,coming,at:{'.sv':'timestamp'}})});
     if(!r.ok)throw 0;
     try{localStorage.setItem('rsvp_'+data.id,'1')}catch(e){}
     $('thanks').textContent=coming?'تم التسجيل، منتظرينك':'تم التسجيل، شكرًا ليك';
