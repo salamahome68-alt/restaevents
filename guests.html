@@ -3,26 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1a30">
+<meta name="theme-color" content="#FFF8F0">
 <title>متابعة الحضور</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700&display=swap');
+:root{--navy:#FFF8F0;--gold:#9A6410;--gold2:#E3B25C;--bur:#C2255C;--cream:#fff;--rose:#C2255C;--ink:#4A1D3C;--plum:#8A2150;--blush:#FFE3EA;--sun:#FFF0C2;--mint:#D6F1E4;--lilac:#EEE2FA;--grad:linear-gradient(135deg,#B8235A,#DB3A68)}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Tahoma,serif;background:#0f1a30;color:#f8f3e8;line-height:1.7}
+body{font-family:"Cairo","Amiri","Noto Naskh Arabic",Tahoma,sans-serif;color:var(--ink);line-height:1.7;padding-top:16px;background:radial-gradient(circle at 10% 6%,#FFD3DF 0,transparent 36%),radial-gradient(circle at 94% 32%,#FFE7B0 0,transparent 34%),radial-gradient(circle at 16% 94%,#D3F0E3 0,transparent 38%),var(--navy)}
+body::before{content:"";position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:13px;z-index:20;pointer-events:none;background:repeating-linear-gradient(90deg,#E0475B 0 26px,#F2B33D 26px 52px,#2FB5A0 52px 78px,#B66DD8 78px 104px);-webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/26px 100%;mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/26px 100%}
+h1,h2{font-family:"Aref Ruqaa","Amiri",serif;color:var(--rose);font-weight:700;text-align:center}
+h1{font-size:32px}h2{font-size:26px}
+button,.btn{display:block;width:100%;margin-top:12px;padding:12px;border-radius:30px;border:1.5px solid var(--gold2);background:var(--grad);color:#fff;font:inherit;font-size:16px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;box-shadow:0 8px 18px -8px rgba(194,37,92,.6)}
+button:focus-visible,.btn:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
 .wrap{max-width:480px;margin:auto;padding:16px;text-align:center}
-h1{color:#C4A35A;font-size:22px}
 .stats{display:flex;gap:8px;margin:16px 0}
-.stats div{flex:1;border:1px solid #85714D;border-radius:10px;padding:8px;font-size:13px}
-.stats b{display:block;font-size:28px;color:#C4A35A}
-li{list-style:none;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #85714D55;padding:10px 4px;text-align:right}
+.stats div{flex:1;background:#fff;border:1.5px solid var(--gold2);border-radius:14px;padding:8px;font-size:13px;color:var(--plum);box-shadow:0 10px 22px -14px rgba(138,33,80,.5)}
+.stats b{display:block;font-size:28px;color:var(--rose)}
+.stats div:first-child{background:var(--grad);color:#fff}
+.stats div:first-child b{color:#fff}
+.stats div:nth-child(2) b{color:#1E7F55}
+li{list-style:none;display:flex;justify-content:space-between;gap:10px;background:#fff;border:1px solid #F0D9A8;border-radius:14px;margin-bottom:8px;padding:10px 14px;text-align:right}
 li span{overflow-wrap:anywhere}
-button{width:100%;margin-top:14px;padding:12px;border-radius:30px;border:1px solid #C4A35A;background:#6f2c3f;color:#f8f3e8;font:inherit;cursor:pointer}
+li a{color:var(--rose)!important}
+li span:last-child{font-weight:700;color:var(--plum)}
+#msg{color:var(--plum)}
+
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{min-height:100vh}
 .wrap{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .stats div,li span{min-width:0}
 li span:last-child{flex-shrink:0}
 li a{padding:6px 0}
 button{min-height:44px;touch-action:manipulation}
+body{min-height:100vh}
 </style>
 </head>
 <body>
