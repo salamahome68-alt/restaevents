@@ -65,6 +65,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 .time label{flex:1;min-width:0;margin:0;text-align:center}
 #pmsg{text-align:center;color:#ffb4b4;font-size:14px;min-height:20px;margin-top:6px}
 #pok,#pcancel{margin-top:6px}
+#editing{margin:0 0 8px;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -79,8 +80,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 <div class="wrap hide" id="builder">
   <button id="openlist" class="icon" aria-label="سجل الأفراح"><span>📋</span>سجل الأفراح</button>
   <h1>إنشاء دعوة</h1>
-  <label for="old">تعديل دعوة موجودة؟ الصق لينكها</label><input id="old" dir="ltr">
-  <button id="load" class="alt">تحميل بيانات الدعوة</button>
+  <div id="editing" class="item hide"><span id="ename"></span><button id="fresh" class="alt">فرح جديد</button></div>
   <label for="groom">اسم العريس</label><input id="groom" maxlength="30">
   <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
   <label for="whenbtn">التاريخ والساعة</label><input id="when" type="hidden"><button type="button" id="whenbtn" class="field">اختار التاريخ والساعة</button>
@@ -88,7 +88,6 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
   <label for="place">المكان</label><input id="place" maxlength="80" value="فندق ريستا بورسعيد">
   <button id="preview">معاينة الدعوة</button>
   <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
-  <button id="fresh" class="alt hide">فرح جديد</button>
   <button id="logout" class="alt">خروج</button>
   <p id="msg" style="text-align:center;margin-top:10px;font-size:14px"></p>
   <div id="links" class="hide">
@@ -314,9 +313,10 @@ $('logout').onclick=()=>{setToken(null);clearHash();view('login')};
 $('openlist').onclick=()=>{location.hash='list'};
 $('closelist').onclick=()=>{clearHash();view('builder')};
 function newInvite(){
-  eventId=eventFor=null; $('old').value=''; $('links').classList.add('hide'); $('fresh').classList.add('hide'); $('msg').textContent='';
+  eventId=eventFor=null; $('links').classList.add('hide'); $('editing').classList.add('hide'); $('msg').textContent='';
 }
-$('fresh').onclick=()=>{newInvite();['groom','bride','when','hall'].forEach(k=>$(k).value='');paintWhen();scrollTo(0,0)};
+const clearForm=()=>{newInvite();['groom','bride','when','hall'].forEach(k=>$(k).value='');paintWhen();scrollTo(0,0)};
+$('fresh').onclick=clearForm;
 async function showLinks(){
   const url=`${DB_URL}/wedding_secrets/${eventId}.json?auth=${encodeURIComponent(token)}`;
   const r=await fetch(url); if(!r.ok)throw 0;
@@ -327,18 +327,17 @@ async function showLinks(){
   }
   $('link').value=base()+'#i='+eventId;
   $('olink').value=new URL('guests.html',base()).href+'#e='+eventId+'&k='+k;
-  $('links').classList.remove('hide'); $('fresh').classList.remove('hide');
+  $('links').classList.remove('hide'); $('ename').textContent='بتعدّل فرح: '+eventFor.split('|').join(' و '); $('editing').classList.remove('hide');
 }
 const getInvite=async id=>{const r=await fetch(`${DB_URL}/wedding_invites/${id}.json`);if(!r.ok)throw 0;return r.json()};
-$('load').onclick=async()=>{
-  const m=$('old').value.match(/#[ie]=([a-f0-9]{12})(?![a-f0-9])/);
-  if(!m){$('msg').textContent='اللينك ده مش لينك دعوة قصير';return}
+async function loadInvite(id){
+  clearForm(); $('msg').textContent='جاري التحميل...';
   try{
-    const o=await getInvite(m[1]); if(!o){$('msg').textContent='الدعوة مش موجودة';return}
-    keys.forEach(k=>$(k).value=o[k]||''); paintWhen(); eventId=m[1]; eventFor=[o.groom,o.bride].join('|'); await showLinks();
+    const o=await getInvite(id); if(!o){$('msg').textContent='الدعوة مش موجودة';return}
+    keys.forEach(k=>$(k).value=o[k]||''); paintWhen(); eventId=id; eventFor=[o.groom,o.bride].join('|'); await showLinks();
     $('msg').textContent='عدّل البيانات ودوس حفظ، اللينك هيفضل زي ما هو';
   }catch(e){$('msg').textContent='مقدرناش نحمل الدعوة، جرب تسجل دخول تاني'}
-};
+}
 $('copy').onclick=async()=>{
   const o=read(); if(!valid(o)){$('msg').textContent='اكتب الأسماء والتاريخ';return}
   if(past(o)){$('msg').textContent='الميعاد ده فات، اختار ميعاد جديد';return}
@@ -403,7 +402,7 @@ function renderList(){
       const f=document.createElement('input');f.readOnly=true;f.dir='ltr';f.value=url;el.append(f);
       btn('نسخ '+name,()=>copyText(url));
     });
-    btn('تعديل',async()=>{clearHash();view('builder');$('old').value=base()+'#i='+o.id;await $('load').onclick();scrollTo(0,0)});
+    btn('تعديل',async()=>{clearHash();view('builder');await loadInvite(o.id);scrollTo(0,0)});
     return el;
   }));
 }
