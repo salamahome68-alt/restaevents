@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1a30">
 <title>متابعة الحضور</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -15,6 +16,13 @@ h1{color:#C4A35A;font-size:22px}
 li{list-style:none;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #85714D55;padding:10px 4px;text-align:right}
 li span{overflow-wrap:anywhere}
 button{width:100%;margin-top:14px;padding:12px;border-radius:30px;border:1px solid #C4A35A;background:#6f2c3f;color:#f8f3e8;font:inherit;cursor:pointer}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100vh}
+.wrap{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.stats div,li span{min-width:0}
+li span:last-child{flex-shrink:0}
+li a{padding:6px 0}
+button{min-height:44px;touch-action:manipulation}
 </style>
 </head>
 <body>

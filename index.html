@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1a30">
 <title>دعوة فرح</title>
 <style>
 :root{--navy:#0f1a30;--gold:#C4A35A;--gold2:#85714D;--bur:#6f2c3f;--cream:#f8f3e8}
@@ -21,8 +22,8 @@ button,.btn{display:block;width:100%;margin-top:12px;padding:12px;border-radius:
 .count div{flex:1;border:1px solid var(--gold2);border-radius:10px;padding:8px 2px;font-size:12px;text-align:center}
 .count b{display:block;font-size:24px;color:var(--gold)}
 section{margin-bottom:26px}
-#cover{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;padding:30px;transition:opacity .8s,transform .8s}
-#done{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6;padding:30px;text-align:center;overflow:auto;animation:up .8s ease both}
+#cover{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;padding:30px;transition:opacity .8s,transform .8s}
+#done{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6;padding:30px;text-align:center;overflow:auto;animation:up .8s ease both}
 .item{border:1px solid var(--gold2);border-radius:12px;padding:12px;margin-top:12px;text-align:center;overflow-wrap:anywhere}
 .item b{color:var(--gold);font-size:18px}
 .item button{margin-top:8px;padding:8px;font-size:14px}
@@ -31,6 +32,24 @@ section{margin-bottom:26px}
 #cover button{max-width:220px}
 button:disabled{opacity:.5}
 @keyframes up{from{opacity:0;transform:translateY(30px)}}
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.wrap{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+input,select{display:block;min-width:0;min-height:46px}
+input[type=datetime-local],input[type=search]{-webkit-appearance:none;appearance:none}
+button,.btn,summary{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.card{outline:0;box-shadow:0 0 0 4px var(--navy),0 0 0 5px var(--gold2)}
+#cover,#done{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#cover>:first-child,#done>:first-child{margin-top:auto}
+#cover>:last-child,#done>:last-child{margin-bottom:auto}
+#cover>*,#done>*{flex-shrink:0}
+.icon{width:auto;margin:0 0 8px;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:transparent}
+.icon span{font-size:22px}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary b,summary span{display:block}
+details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;margin-bottom:8px}
+@media(max-width:340px){.names{font-size:27px}.count b{font-size:20px}.card{padding-left:12px;padding-right:12px}}
 </style>
 </head>
 <body>
@@ -43,6 +62,7 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="wrap hide" id="builder">
+  <button id="openlist" class="icon" aria-label="سجل الأفراح"><span>📋</span>سجل الأفراح</button>
   <h1>إنشاء دعوة</h1>
   <label for="old">تعديل دعوة موجودة؟ الصق لينكها</label><input id="old" dir="ltr">
   <button id="load" class="alt">تحميل بيانات الدعوة</button>
@@ -55,15 +75,19 @@ button:disabled{opacity:.5}
   <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
   <button id="fresh" class="alt hide">فرح جديد</button>
   <button id="logout" class="alt">خروج</button>
-  <h2 style="margin-top:28px">سجل الأفراح</h2>
-  <label for="search">بحث بالاسم</label><input id="search" type="search">
-  <p id="lstatus" style="text-align:center;margin-top:10px;font-size:14px"></p>
-  <div id="list"></div>
   <p id="msg" style="text-align:center;margin-top:10px;font-size:14px"></p>
   <div id="links" class="hide">
     <label for="link">لينك الدعوة (للمعازيم)</label><input id="link" dir="ltr" readonly><button class="alt" data-copy="link">نسخ لينك الدعوة</button>
     <label for="olink">لينك متابعة الحضور (لصاحب الفرح بس)</label><input id="olink" dir="ltr" readonly><button class="alt" data-copy="olink">نسخ لينك المتابعة</button>
   </div>
+</div>
+
+<div class="wrap hide" id="archive">
+  <button id="closelist" class="alt">→ رجوع</button>
+  <h1 style="margin-top:14px">سجل الأفراح</h1>
+  <label for="search">بحث بالاسم</label><input id="search" type="search">
+  <p id="lstatus" style="text-align:center;margin-top:10px;font-size:14px"></p>
+  <div id="list"></div>
 </div>
 
 <div id="invite" class="hide">
@@ -100,7 +124,7 @@ button:disabled{opacity:.5}
       <label for="gphone">رقم الموبايل (بيه تقدر تعدل ردك بعدين)</label><input id="gphone" type="tel" inputmode="tel" dir="ltr" maxlength="18" placeholder="01xxxxxxxxx">
       <label for="gname">اسمك</label><input id="gname" maxlength="40">
       <label for="gnum">عدد الحضور</label>
-      <input id="gnum" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="اكتب العدد">
+      <input id="gnum" type="text" inputmode="numeric" maxlength="3" placeholder="اكتب العدد">
       <button id="yes">جاي إن شاء الله</button>
       <button id="no" class="alt">معتذر</button>
       <p id="thanks" style="text-align:center;margin-top:10px"></p>
@@ -152,8 +176,9 @@ function tick(){
   $('cm').textContent=Math.floor(s/60)%60; $('cs').textContent=s%60;
 }
 // توحيد شكل الرقم: أرقام عربي، مسافات، +20
+const digits=v=>v.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776);
 function phone(){
-  let p=$('gphone').value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'').replace(/^00/,'');
+  let p=digits($('gphone').value).replace(/\D/g,'').replace(/^00/,'');
   if(/^201\d{9}$/.test(p))p=p.slice(1);
   if(/^1\d{9}$/.test(p))p='0'+p;
   return (p.startsWith('01')?/^01\d{9}$/:/^\d{8,15}$/).test(p)?p:'';
@@ -180,7 +205,7 @@ function restore(id){
 }
 $('gphone').oninput=lookup;
 async function rsvp(coming){
-  const p=phone(), name=$('gname').value.trim(), num=Number($('gnum').value);
+  const p=phone(), name=$('gname').value.trim(), num=Number(digits($('gnum').value).trim());
   if(!p){$('thanks').textContent='اكتب رقم موبايل صحيح';return}
   if(!name){$('thanks').textContent='اكتب اسمك';return}
   if(coming&&!(Number.isInteger(num)&&num>=1&&num<=999)){$('thanks').textContent='اكتب عدد الحضور';return}
@@ -199,7 +224,7 @@ async function rsvp(coming){
   finally{$('yes').disabled=$('no').disabled=false}
 }
 $('preview').onclick=()=>{const o=read(); valid(o)&&!past(o)?show(o,true):$('msg').textContent='اكتب الأسماء وميعاد لسه ما فاتش'};
-const view=id=>{['login','builder'].forEach(v=>$(v).classList.toggle('hide',v!==id));if(id==='builder')loadList()};
+const view=id=>{['login','builder','archive'].forEach(v=>$(v).classList.toggle('hide',v!==id));if(id==='archive')loadList()};
 let token=null; try{token=sessionStorage.getItem('staff_token')}catch(e){}
 function setToken(t){token=t;try{t?sessionStorage.setItem('staff_token',t):sessionStorage.removeItem('staff_token')}catch(e){}}
 $('signin').onclick=async()=>{
@@ -211,7 +236,10 @@ $('signin').onclick=async()=>{
   }catch(e){$('lmsg').textContent='الإيميل أو كلمة السر غلط، أو الاتصال ضعيف'}
 };
 $('pass').onkeydown=e=>{if(e.key==='Enter')$('signin').click()};
-$('logout').onclick=()=>{setToken(null);view('login')};
+const clearHash=()=>history.replaceState(null,'',base());
+$('logout').onclick=()=>{setToken(null);clearHash();view('login')};
+$('openlist').onclick=()=>{location.hash='list'};
+$('closelist').onclick=()=>{clearHash();view('builder')};
 function newInvite(){
   eventId=eventFor=null; $('old').value=''; $('links').classList.add('hide'); $('fresh').classList.add('hide'); $('msg').textContent='';
 }
@@ -249,7 +277,7 @@ $('copy').onclick=async()=>{
     const r=await fetch(`${DB_URL}/wedding_invites/${id}.json?auth=${encodeURIComponent(token)}`,{method:'PUT',body:JSON.stringify(o)});
     if(r.status===401||r.status===403){setToken(null);view('login');$('lmsg').textContent='سجل دخول تاني، ولو اتكرر يبقى الحساب مش متضاف كموظف';$('msg').textContent='';return}
     if(!r.ok)throw 0;
-    eventId=id; eventFor=who; await showLinks(); $('msg').textContent='اتحفظت. احفظ اللينكين'; loadList();
+    eventId=id; eventFor=who; await showLinks(); $('msg').textContent='اتحفظت. احفظ اللينكين';
   }catch(e){$('msg').textContent='الحفظ ماتمش، جرب تاني'}
   finally{$('copy').disabled=false}
 };
@@ -275,22 +303,34 @@ async function loadList(){
   }catch(e){$('list').replaceChildren();$('lstatus').textContent='مقدرناش نحمل السجل، جرب خروج ودخول تاني'}
 }
 async function copyText(text){
+  $('lstatus').textContent='';
   try{await navigator.clipboard.writeText(text);$('lstatus').textContent='اللينك اتنسخ'}
   catch(e){prompt('انسخ اللينك',text)}
+  if($('lstatus').textContent)alert($('lstatus').textContent);
 }
 function renderList(){
   const q=$('search').value.trim();
   const rows=weddings.filter(o=>(o.groom+' و '+o.bride).includes(q));
   $('lstatus').textContent=rows.length?'':(q?'مفيش نتيجة':'لسه مفيش أفراح');
   $('list').replaceChildren(...rows.map(o=>{
-    const el=document.createElement('div'); el.className='item';
-    const add=(tag,text)=>{const x=document.createElement(tag);x.textContent=text;el.append(x);return x};
-    add('b',o.groom+' و '+o.bride);
-    add('p',new Date(o.when).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+(o.hall?'، '+o.hall:'')+(past(o)?' (انتهى)':''));
-    const btn=(text,fn)=>{const x=add('button',text);x.className='alt';x.onclick=fn};
-    btn('نسخ لينك المعازيم',()=>copyText(base()+'#i='+o.id));
-    if(secrets[o.id])btn('نسخ لينك صاحب الفرح',()=>copyText(new URL('guests.html',base()).href+'#e='+o.id+'&k='+secrets[o.id]));
-    btn('تعديل',async()=>{$('old').value=base()+'#i='+o.id;await $('load').onclick();scrollTo(0,0)});
+    const el=document.createElement('details'); el.className='item';
+    const make=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
+    const date=new Date(o.when);
+    const head=make(el,'summary','');
+    make(head,'b',o.groom+' و '+o.bride);
+    make(head,'span',date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(past(o)?' (انتهى)':''));
+    make(el,'p','الساعة: '+date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}));
+    if(o.hall)make(el,'p','القاعة: '+o.hall);
+    if(o.place)make(el,'p','المكان: '+o.place);
+    const btn=(text,fn)=>{const x=make(el,'button',text);x.className='alt';x.onclick=fn};
+    const links=[['لينك المعازيم',base()+'#i='+o.id]];
+    if(secrets[o.id])links.push(['لينك صاحب الفرح',new URL('guests.html',base()).href+'#e='+o.id+'&k='+secrets[o.id]]);
+    links.forEach(([name,url])=>{
+      make(el,'label',name);
+      const f=document.createElement('input');f.readOnly=true;f.dir='ltr';f.value=url;el.append(f);
+      btn('نسخ '+name,()=>copyText(url));
+    });
+    btn('تعديل',async()=>{clearHash();view('builder');$('old').value=base()+'#i='+o.id;await $('load').onclick();scrollTo(0,0)});
     return el;
   }));
 }
@@ -304,7 +344,7 @@ async function route(){
       show({...o,id},false);
     }else if(h.startsWith('#d=')){ // لينكات النسخة الأولى
       const o=dec(h.slice(3)); if(!valid(o))throw 0; show(o,false);
-    }else view(token?'builder':'login');
+    }else view(token?(h==='#list'?'archive':'builder'):'login');
   }catch(e){document.body.innerHTML='<p style="text-align:center;padding:60px 20px">الدعوة مش متاحة، تأكد من اللينك أو جرب تاني</p>'}
 }
 addEventListener('hashchange',route); route();
