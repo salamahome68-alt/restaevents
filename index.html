@@ -42,12 +42,11 @@ button:disabled{opacity:.5}
   <h1>إنشاء دعوة</h1>
   <label for="old">تعديل دعوة موجودة؟ الصق لينكها</label><input id="old" dir="ltr">
   <button id="load" class="alt">تحميل بيانات الدعوة</button>
-  <label for="groom">اسم العريس</label><input id="groom" maxlength="30" value="أحمد">
-  <label for="bride">اسم العروسة</label><input id="bride" maxlength="30" value="سارة">
+  <label for="groom">اسم العريس</label><input id="groom" maxlength="30">
+  <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
   <label for="when">التاريخ والساعة</label><input id="when" type="datetime-local">
   <label for="hall">القاعة</label><input id="hall" maxlength="50" value="قاعة الأفراح">
   <label for="place">المكان</label><input id="place" maxlength="80" value="فندق ريستا بورسعيد">
-  <label for="map">لينك الموقع على خرائط جوجل (اختياري)</label><input id="map" type="url" dir="ltr">
   <button id="preview">معاينة الدعوة</button>
   <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
   <button id="fresh" class="alt hide">دعوة جديدة</button>
@@ -99,7 +98,8 @@ button:disabled{opacity:.5}
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
-const keys=['groom','bride','when','hall','place','map'];
+const keys=['groom','bride','when','hall','place'];
+const MAP_URL='https://maps.app.goo.gl/32giJ7AC8a6haas16';
 let data, timer, preview;
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
 let eventId, eventFor;
@@ -107,6 +107,11 @@ const base=()=>location.href.split('#')[0];
 const d=new Date(Date.now()+30*864e5); d.setHours(20,0,0,0);
 $('when').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
 
+const localNow=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+const setMin=()=>{$('when').min=localNow().slice(0,10)+'T00:00'};
+setMin(); $('when').onfocus=setMin;
+$('when').onchange=()=>{ if($('when').value&&$('when').value<localNow()){$('when').value='';$('msg').textContent='اختار ميعاد لسه ما فاتش'} };
+const past=o=>new Date(o.when)<Date.now();
 const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 const read=()=>Object.fromEntries(keys.map(k=>[k,$(k).value.trim()]));
@@ -118,7 +123,7 @@ function show(o,isPreview){
   const w=new Date(o.when);
   document.querySelector('[data-f=date]').textContent=w.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' - '+w.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
   document.querySelector('[data-f=venue]').textContent=[o.hall,o.place].filter(Boolean).join('، ');
-  $('maplink').href=/^https:\/\//i.test(o.map||'')?o.map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.place||'');
+  $('maplink').href=MAP_URL;
   view(''); $('invite').classList.remove('hide');
   $('cover').classList.remove('open'); $('thanks').textContent=''; lock(!isPreview&&!!sent(o.id));
   $('back').classList.toggle('hide',!isPreview);
@@ -148,7 +153,7 @@ async function rsvp(coming){
     $('thanks').textContent=coming?'تم التسجيل، منتظرينك':'تم التسجيل، شكرًا ليك';
   }catch(e){lock(false);$('thanks').textContent='التسجيل ماتمش، جرب تاني'}
 }
-$('preview').onclick=()=>{const o=read(); valid(o)?show(o,true):$('msg').textContent='اكتب الأسماء والتاريخ'};
+$('preview').onclick=()=>{const o=read(); valid(o)&&!past(o)?show(o,true):$('msg').textContent='اكتب الأسماء وميعاد لسه ما فاتش'};
 const view=id=>['login','builder'].forEach(v=>$(v).classList.toggle('hide',v!==id));
 let token=null; try{token=sessionStorage.getItem('staff_token')}catch(e){}
 function setToken(t){token=t;try{t?sessionStorage.setItem('staff_token',t):sessionStorage.removeItem('staff_token')}catch(e){}}
@@ -165,7 +170,7 @@ $('logout').onclick=()=>{setToken(null);view('login')};
 function newInvite(){
   eventId=eventFor=null; $('old').value=''; $('links').classList.add('hide'); $('fresh').classList.add('hide'); $('msg').textContent='';
 }
-$('fresh').onclick=()=>{newInvite();['groom','bride','map'].forEach(k=>$(k).value='')};
+$('fresh').onclick=()=>{newInvite();['groom','bride'].forEach(k=>$(k).value='')};
 function showLinks(){
   $('link').value=base()+'#i='+eventId;
   $('olink').value=new URL('guests.html',base()).href+'#e='+eventId;
@@ -183,6 +188,7 @@ $('load').onclick=async()=>{
 };
 $('copy').onclick=async()=>{
   const o=read(); if(!valid(o)){$('msg').textContent='اكتب الأسماء والتاريخ';return}
+  if(past(o)){$('msg').textContent='الميعاد ده فات، اختار ميعاد جديد';return}
   const who=[o.groom,o.bride].join('|');
   // تغيير الأسماء في دعوة محفوظة = تعديل لها لو المستخدم وافق، غير كده دعوة جديدة
   const id=eventId&&(eventFor===who||confirm('الأسماء اتغيرت. دوس موافق لتعديل نفس الدعوة، أو إلغاء لعمل دعوة جديدة'))?eventId:newId();
