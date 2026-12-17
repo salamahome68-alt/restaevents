@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>متابعة الحضور</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,serif;background:#0f1a30;color:#f8f3e8;line-height:1.7}
+.wrap{max-width:480px;margin:auto;padding:16px;text-align:center}
+h1{color:#C4A35A;font-size:22px}
+.stats{display:flex;gap:8px;margin:16px 0}
+.stats div{flex:1;border:1px solid #85714D;border-radius:10px;padding:8px;font-size:13px}
+.stats b{display:block;font-size:28px;color:#C4A35A}
+li{list-style:none;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #85714D55;padding:10px 4px;text-align:right}
+li span{overflow-wrap:anywhere}
+button{width:100%;margin-top:14px;padding:12px;border-radius:30px;border:1px solid #C4A35A;background:#6f2c3f;color:#f8f3e8;font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">متابعة الحضور</h1>
+  <div class="stats">
+    <div><b id="total">0</b>إجمالي الحضور</div>
+    <div><b id="yes">0</b>ردود بالحضور</div>
+    <div><b id="no">0</b>معتذرين</div>
+  </div>
+  <p id="msg">جاري التحميل...</p>
+  <ul id="list"></ul>
+  <button id="refresh">تحديث</button>
+</div>
+<script>
+// نفس اللينك اللي في invitation.html
+const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.hash.slice(1)), id=q.get('e')||'';
+if(q.get('n'))$('title').textContent='حضور فرح '+q.get('n');
+async function load(){
+  if(!/^[a-f0-9]{24}$/.test(id)){$('msg').textContent='اللينك مش سليم';return}
+  if(!DB_URL){$('msg').textContent='قاعدة البيانات لسه مش متوصلة';return}
+  try{
+    const r=await fetch(`${DB_URL}/wedding_rsvps/${id}.json`); if(!r.ok)throw 0;
+    const rows=Object.values(await r.json()||{}).sort((a,b)=>b.at-a.at);
+    const coming=rows.filter(x=>x.coming);
+    $('total').textContent=coming.reduce((s,x)=>s+(+x.count||0),0);
+    $('yes').textContent=coming.length;
+    $('no').textContent=rows.length-coming.length;
+    $('list').replaceChildren(...rows.map(x=>{
+      const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');
+      a.textContent=x.name; b.textContent=x.coming?'جاي ('+x.count+')':'معتذر'; li.append(a,b); return li;
+    }));
+    $('msg').textContent=rows.length?'':'لسه مفيش ردود';
+  }catch(e){$('msg').textContent='مقدرناش نحمل البيانات، جرب تحديث'}
+}
+$('refresh').onclick=load; load(); setInterval(load,30000);
+</script>
+</body>
+</html>
