@@ -22,6 +22,7 @@ button,.btn{display:block;width:100%;margin-top:12px;padding:12px;border-radius:
 .count b{display:block;font-size:24px;color:var(--gold)}
 section{margin-bottom:26px}
 #cover{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;padding:30px;transition:opacity .8s,transform .8s}
+#done{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6;padding:30px;text-align:center;overflow:auto;animation:up .8s ease both}
 #cover.open{opacity:0;transform:scale(1.15);pointer-events:none}
 .seal{width:130px;height:130px;border-radius:50%;border:2px solid var(--gold);background:var(--bur);display:flex;align-items:center;justify-content:center;font-size:52px;color:var(--gold);margin-bottom:24px}
 #cover button{max-width:220px}
@@ -59,6 +60,13 @@ button:disabled{opacity:.5}
 </div>
 
 <div id="invite" class="hide">
+  <div id="done" class="hide">
+    <div class="seal">✓</div>
+    <h2>تم التسجيل</h2>
+    <p id="kind" class="names" style="font-size:24px"></p>
+    <p id="summary"></p>
+    <p style="margin-top:18px;font-size:14px">لو حبيت تعدّل ردك أو تلغيه، افتح لينك الدعوة مرة تانية<br>واكتب نفس رقم الموبايل</p>
+  </div>
   <div id="cover">
     <div class="seal">♥</div>
     <p>دعوة خاصة من</p>
@@ -126,7 +134,7 @@ function show(o,isPreview){
   document.querySelector('[data-f=venue]').textContent=[o.hall,o.place].filter(Boolean).join('، ');
   $('maplink').href=MAP_URL;
   view(''); $('invite').classList.remove('hide');
-  $('cover').classList.remove('open'); $('thanks').textContent=''; restore(!isPreview&&o.id);
+  $('cover').classList.remove('open'); $('thanks').textContent=''; restore(!isPreview&&o.id); $('done').classList.add('hide');
   $('back').classList.toggle('hide',!isPreview);
   clearInterval(timer); tick(); timer=setInterval(tick,1000); scrollTo(0,0);
 }
@@ -176,7 +184,10 @@ async function rsvp(coming){
     const r=await fetch(rsvpUrl(p),{method:'PUT',body:JSON.stringify({name,count:coming?num:0,coming,at:{'.sv':'timestamp'}})});
     if(!r.ok)throw 0;
     try{localStorage.setItem('rsvp_phone_'+data.id,p)}catch(e){}
-    loaded=p; $('thanks').textContent=coming?`تم التسجيل (${num})، منتظرينك`:'تم التسجيل، شكرًا ليك';
+    loaded=p; $('thanks').textContent='';
+    $('kind').textContent=coming?'نتشرف بحضوركم، وفرحتنا تكمل بيكم':'كنا نتمنى تكونوا معانا، ودعواتكم تكفينا';
+    $('summary').textContent=coming?`${name}، عدد الحضور: ${num}`:`${name}، تم تسجيل اعتذارك`;
+    $('done').classList.remove('hide');
   }catch(e){$('thanks').textContent='التسجيل ماتمش، جرب تاني'}
   finally{$('yes').disabled=$('no').disabled=false}
 }
