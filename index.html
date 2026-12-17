@@ -96,7 +96,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
   <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
   <label for="whenbtn">التاريخ والساعة</label><input id="when" type="hidden"><button type="button" id="whenbtn" class="field">اختار التاريخ والساعة</button>
   <label for="hall">القاعة</label><input id="hall" maxlength="50">
-  <label for="place">المكان</label><input id="place" maxlength="80" value="فندق ريستا بورسعيد">
+  <label for="place" class="hide">المكان</label><input id="place" class="hide" maxlength="80" value="فندق ريستا بورسعيد" readonly>
   <button id="preview">معاينة الدعوة</button>
   <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
   <button id="logout" class="alt">خروج</button>
@@ -181,7 +181,8 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
-const keys=['groom','bride','when','hall','place'];
+const keys=['groom','bride','when','hall'];
+const PLACE='فندق ريستا بورسعيد'; // المكان ثابت
 const MAP_URL='https://maps.app.goo.gl/32giJ7AC8a6haas16';
 let data, timer, preview;
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -239,7 +240,7 @@ $('pok').onclick=()=>{
 paintWhen();
 const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-const read=()=>Object.fromEntries(keys.map(k=>[k,$(k).value.trim()]));
+const read=()=>({...Object.fromEntries(keys.map(k=>[k,$(k).value.trim()])),place:PLACE});
 const valid=o=>o.groom&&o.bride&&!isNaN(new Date(o.when));
 
 function show(o,isPreview){
