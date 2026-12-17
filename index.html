@@ -50,6 +50,21 @@ summary::-webkit-details-marker{display:none}
 summary b,summary span{display:block}
 details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;margin-bottom:8px}
 @media(max-width:340px){.names{font-size:27px}.count b{font-size:20px}.card{padding-left:12px;padding-right:12px}}
+.field{margin-top:0;border-radius:8px;background:#fff;color:#222;border-color:var(--gold2)}
+#picker{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,10,22,.8);z-index:8;display:flex;overflow-y:auto;padding:12px}
+.sheet{margin:auto;width:100%;max-width:380px;background:var(--navy);border:1px solid var(--gold);border-radius:20px;padding:14px}
+.month{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-size:19px}
+.month button{width:44px;margin:0;padding:0;border-radius:50%;background:transparent;font-size:24px;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:8px}
+.grid.head{font-size:11px;color:var(--gold2)}
+.grid button{width:100%;min-width:0;margin:0;padding:0;height:40px;min-height:40px;border-radius:10px;background:transparent;border-color:transparent;font-size:16px}
+.grid button.today{border-color:var(--gold2)}
+.grid button.sel{background:var(--gold);color:var(--navy);font-weight:700}
+.grid button:disabled{opacity:.25}
+.time{display:flex;gap:8px;margin-top:10px;border-top:1px solid var(--gold2);padding-top:6px}
+.time label{flex:1;min-width:0;margin:0;text-align:center}
+#pmsg{text-align:center;color:#ffb4b4;font-size:14px;min-height:20px;margin-top:6px}
+#pok,#pcancel{margin-top:6px}
 </style>
 </head>
 <body>
@@ -68,7 +83,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
   <button id="load" class="alt">تحميل بيانات الدعوة</button>
   <label for="groom">اسم العريس</label><input id="groom" maxlength="30">
   <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
-  <label for="when">التاريخ والساعة</label><input id="when" type="datetime-local">
+  <label for="whenbtn">التاريخ والساعة</label><input id="when" type="hidden"><button type="button" id="whenbtn" class="field">اختار التاريخ والساعة</button>
   <label for="hall">القاعة</label><input id="hall" maxlength="50">
   <label for="place">المكان</label><input id="place" maxlength="80" value="فندق ريستا بورسعيد">
   <button id="preview">معاينة الدعوة</button>
@@ -88,6 +103,22 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
   <label for="search">بحث بالاسم</label><input id="search" type="search">
   <p id="lstatus" style="text-align:center;margin-top:10px;font-size:14px"></p>
   <div id="list"></div>
+</div>
+
+<div id="picker" class="hide" role="dialog" aria-label="اختيار التاريخ والساعة">
+  <div class="sheet">
+    <div class="month"><button type="button" id="prev" aria-label="الشهر السابق">›</button><b id="mtitle"></b><button type="button" id="next" aria-label="الشهر التالي">‹</button></div>
+    <div class="grid head"><span>سبت</span><span>أحد</span><span>اثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span></div>
+    <div class="grid" id="days"></div>
+    <div class="time">
+      <label>الساعة<select id="hh"></select></label>
+      <label>الدقيقة<select id="mm"></select></label>
+      <label>الفترة<select id="ap"><option value="0">صباحًا</option><option value="12" selected>مساءً</option></select></label>
+    </div>
+    <p id="pmsg"></p>
+    <button type="button" id="pok">تأكيد</button>
+    <button type="button" id="pcancel" class="alt">إلغاء</button>
+  </div>
 </div>
 
 <div id="invite" class="hide">
@@ -144,14 +175,56 @@ let data, timer, preview;
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
 let eventId, eventFor;
 const base=()=>location.href.split('#')[0];
-const d=new Date(Date.now()+30*864e5); d.setHours(20,0,0,0);
-$('when').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
-
-const localNow=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
-const setMin=()=>{$('when').min=localNow().slice(0,10)+'T00:00'};
-setMin(); $('when').onfocus=setMin;
-$('when').onchange=()=>{ if($('when').value&&$('when').value<localNow()){$('when').value='';$('msg').textContent='اختار ميعاد لسه ما فاتش'} };
 const past=o=>new Date(o.when)<Date.now();
+// ===== التقويم =====
+const two=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
+let month, picked;
+function paintWhen(){
+  const v=$('when').value, w=new Date(v);
+  $('whenbtn').textContent=v?'📅 '+w.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' - '+w.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'📅 اختار التاريخ والساعة';
+}
+function fill(el,values){el.replaceChildren(...values.map(([v,t])=>new Option(t,v)))}
+function drawMonth(){
+  $('mtitle').textContent=month.toLocaleDateString('ar-EG',{month:'long',year:'numeric'});
+  const now=new Date(), today=ymd(now);
+  $('prev').disabled=month<=new Date(now.getFullYear(),now.getMonth(),1);
+  const blanks=(month.getDay()+1)%7, count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+  const cells=Array.from({length:blanks},()=>document.createElement('span'));
+  for(let i=1;i<=count;i++){
+    const day=ymd(new Date(month.getFullYear(),month.getMonth(),i)), x=document.createElement('button');
+    x.type='button'; x.textContent=i.toLocaleString('ar-EG'); x.dataset.day=day; x.disabled=day<today;
+    x.className=(day===picked?'sel ':'')+(day===today?'today':'');
+    x.onclick=()=>{picked=day;$('pmsg').textContent='';drawMonth()};
+    cells.push(x);
+  }
+  $('days').replaceChildren(...cells);
+}
+function openPicker(){
+  const v=$('when').value, base=v?new Date(v):new Date();
+  picked=v&&base>Date.now()?v.slice(0,10):null;
+  const start=picked?base:new Date();
+  month=new Date(start.getFullYear(),start.getMonth(),1);
+  const h=v?base.getHours():20, m=v?base.getMinutes():0;
+  fill($('hh'),Array.from({length:12},(_,i)=>[(i+1)%12,(i+1).toLocaleString('ar-EG')]));
+  const mins=[...new Set([...Array.from({length:12},(_,i)=>i*5),m])].sort((a,b)=>a-b);
+  fill($('mm'),mins.map(x=>[x,x.toLocaleString('ar-EG',{minimumIntegerDigits:2})]));
+  $('hh').value=h%12; $('mm').value=m; $('ap').value=h<12?0:12;
+  $('pmsg').textContent=''; drawMonth(); $('picker').classList.remove('hide');
+}
+const closePicker=()=>$('picker').classList.add('hide');
+$('whenbtn').onclick=openPicker;
+$('prev').onclick=()=>{month.setMonth(month.getMonth()-1);drawMonth()};
+$('next').onclick=()=>{month.setMonth(month.getMonth()+1);drawMonth()};
+$('pcancel').onclick=closePicker;
+$('picker').onclick=e=>{if(e.target===$('picker'))closePicker()};
+$('pok').onclick=()=>{
+  if(!picked){$('pmsg').textContent='اختار اليوم الأول';return}
+  const v=picked+'T'+two(+$('hh').value + +$('ap').value)+':'+two(+$('mm').value);
+  if(past({when:v})){$('pmsg').textContent='الميعاد ده فات، غير الساعة';return}
+  $('when').value=v; paintWhen(); closePicker(); $('msg').textContent='';
+};
+paintWhen();
 const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 const read=()=>Object.fromEntries(keys.map(k=>[k,$(k).value.trim()]));
@@ -243,7 +316,7 @@ $('closelist').onclick=()=>{clearHash();view('builder')};
 function newInvite(){
   eventId=eventFor=null; $('old').value=''; $('links').classList.add('hide'); $('fresh').classList.add('hide'); $('msg').textContent='';
 }
-$('fresh').onclick=()=>{newInvite();['groom','bride'].forEach(k=>$(k).value='')};
+$('fresh').onclick=()=>{newInvite();['groom','bride','when','hall'].forEach(k=>$(k).value='');paintWhen();scrollTo(0,0)};
 async function showLinks(){
   const url=`${DB_URL}/wedding_secrets/${eventId}.json?auth=${encodeURIComponent(token)}`;
   const r=await fetch(url); if(!r.ok)throw 0;
@@ -262,7 +335,7 @@ $('load').onclick=async()=>{
   if(!m){$('msg').textContent='اللينك ده مش لينك دعوة قصير';return}
   try{
     const o=await getInvite(m[1]); if(!o){$('msg').textContent='الدعوة مش موجودة';return}
-    keys.forEach(k=>$(k).value=o[k]||''); eventId=m[1]; eventFor=[o.groom,o.bride].join('|'); await showLinks();
+    keys.forEach(k=>$(k).value=o[k]||''); paintWhen(); eventId=m[1]; eventFor=[o.groom,o.bride].join('|'); await showLinks();
     $('msg').textContent='عدّل البيانات ودوس حفظ، اللينك هيفضل زي ما هو';
   }catch(e){$('msg').textContent='مقدرناش نحمل الدعوة، جرب تسجل دخول تاني'}
 };
