@@ -82,6 +82,27 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 .item button.danger{color:#C0173B;border-color:#E9A3B3}
 #ver{text-align:center;font-size:11px;color:var(--plum);opacity:.65;padding:8px 0 20px}
 #invite:not(.hide)~#ver{display:none}
+#mtoggle{position:fixed;top:calc(26px + env(safe-area-inset-top));left:12px;width:44px;height:44px;min-height:44px;margin:0;padding:0;border-radius:50%;z-index:25;font-size:20px;background:#fff;color:var(--rose);box-shadow:0 6px 14px -6px rgba(0,0,0,.4)}
+/* قوالب الدعوة: بتتطبق على الدعوة بس، مش على صفحات الموظف */
+[data-theme=gold]{--navy:#0f1a30;--gold:#C4A35A;--gold2:#85714D;--rose:#C4A35A;--ink:#f8f3e8;--plum:#d9c27f;--grad:linear-gradient(135deg,#6f2c3f,#8d3a52)}
+[data-theme=gold] body{background:radial-gradient(circle at 12% 8%,#1d2f55 0,transparent 40%),radial-gradient(circle at 90% 90%,#3a1a2a 0,transparent 40%),#0f1a30}
+[data-theme=gold] body::before{background:repeating-linear-gradient(90deg,#C4A35A 0 26px,#6f2c3f 26px 52px)}
+[data-theme=gold] #cover,[data-theme=gold] #done{background:radial-gradient(circle at 50% 24%,#24365f 0,#13203b 55%,#0f1a30 100%)}
+[data-theme=gold] .card{background:linear-gradient(#14233f,#14233f) padding-box,linear-gradient(160deg,#E3C77F,#6f2c3f 50%,#E3C77F) border-box}
+[data-theme=gold] .card::before{color:#C4A35A}
+[data-theme=gold] .count div:nth-child(n){background:#14233f;color:#d9c27f}
+[data-theme=gold] .alt,[data-theme=gold] #mtoggle{background:transparent;color:#C4A35A}
+[data-theme=gold] #mtoggle{background:#14233f}
+[data-theme=gold] input,[data-theme=gold] select{color:#222}
+[data-theme=gold] .seal{color:#f8f3e8;box-shadow:0 0 0 6px #0f1a30,0 0 0 8px #C4A35A,0 16px 30px -10px rgba(0,0,0,.7)}
+[data-theme=emerald]{--navy:#F6F3E8;--gold:#8A6A1F;--gold2:#C9A24D;--rose:#1F6B53;--plum:#1B5A46;--ink:#23352E;--grad:linear-gradient(135deg,#1B5A46,#2E8B6C)}
+[data-theme=emerald] body{background:radial-gradient(circle at 10% 6%,#D6EBDD 0,transparent 38%),radial-gradient(circle at 92% 40%,#F1E2B5 0,transparent 36%),radial-gradient(circle at 15% 95%,#D6EBDD 0,transparent 40%),#F6F3E8}
+[data-theme=emerald] body::before{background:repeating-linear-gradient(90deg,#1F6B53 0 26px,#C9A24D 26px 52px)}
+[data-theme=emerald] #cover,[data-theme=emerald] #done{background:radial-gradient(circle at 50% 24%,#CFE8D9 0,#EEF3E4 50%,#F6F3E8 80%)}
+[data-theme=emerald] .card{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(160deg,#C9A24D,#1F6B53 50%,#C9A24D) border-box}
+[data-theme=emerald] .card::before{color:#1F6B53}
+[data-theme=emerald] .count div:nth-child(n){background:#EAF4EE}
+[data-theme=emerald] .seal{box-shadow:0 0 0 6px #fff,0 0 0 8px #C9A24D,0 16px 30px -10px rgba(31,107,83,.6)}
 </style>
 </head>
 <body>
@@ -100,6 +121,10 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
   <label for="groom">اسم العريس</label><input id="groom" maxlength="30">
   <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
   <label for="occasion">المناسبة (اختياري، لو فاضي مش هيتكتب حاجة)</label><input id="occasion" maxlength="30" placeholder="مثال: زفافهما أو خطوبتهما">
+  <label for="theme">شكل الدعوة</label>
+  <select id="theme"><option value="">بهجة (الألوان الحالية)</option><option value="gold">ذهبي كلاسيك (كحلي وذهبي)</option><option value="emerald">زمردي (أخضر وذهبي)</option></select>
+  <label for="music">الموسيقى</label>
+  <select id="music"></select>
   <label for="whenbtn">التاريخ والساعة</label><input id="when" type="hidden"><button type="button" id="whenbtn" class="field">اختار التاريخ والساعة</button>
   <label for="hall">القاعة</label><input id="hall" maxlength="50">
   <label for="place" class="hide">المكان</label><input id="place" class="hide" maxlength="80" value="فندق ريستا بورسعيد" readonly>
@@ -138,6 +163,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 </div>
 
 <div id="invite" class="hide">
+  <button type="button" id="mtoggle" class="hide" aria-label="تشغيل أو إيقاف الموسيقى">🔊</button>
   <div id="done" class="hide">
     <div class="seal">✓</div>
     <h2>تم التسجيل</h2>
@@ -167,6 +193,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
         <div><b id="cd">0</b>يوم</div><div><b id="ch">0</b>ساعة</div><div><b id="cm">0</b>دقيقة</div><div><b id="cs">0</b>ثانية</div>
       </div>
       <a class="btn alt" id="maplink" target="_blank" rel="noopener">📍 الموقع على الخريطة</a>
+      <button type="button" class="alt" id="addcal">📅 أضف الموعد لتقويمك</button>
     </section>
     <section>
       <h2>تأكيد الحضور</h2>
@@ -184,12 +211,19 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 
 <div id="ver"></div>
 <script>
-const VERSION='1.5'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='1.7'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
-const keys=['groom','bride','when','hall','occasion'];
+const keys=['groom','bride','when','hall','occasion','theme','music'];
+const THEMES=['gold','emerald'];
+// قايمة الموسيقى: ضيف أغنية بإنك ترفع ملف mp3 في فولدر music جنب index.html وتكتب سطر هنا
+// مثال: {id:'song1',name:'اسم الأغنية',file:'music/song1.mp3'}
+// خد بالك: استخدم موسيقى عندك ترخيصها أو مجانية
+const MUSIC=[
+  {id:'soft',name:'لحن هادئ (مدمج)'},
+];
 const PLACE='فندق ريستا بورسعيد'; // المكان ثابت
 const MAP_URL='https://maps.app.goo.gl/32giJ7AC8a6haas16';
 let data, timer, preview;
@@ -252,7 +286,7 @@ const read=()=>({...Object.fromEntries(keys.map(k=>[k,$(k).value.trim()])),place
 const valid=o=>o.groom&&o.bride&&!isNaN(new Date(o.when));
 
 function show(o,isPreview){
-  data=o; preview=isPreview;
+  data=o; preview=isPreview; stopMusic(); document.documentElement.dataset.theme=THEMES.includes(o.theme)?o.theme:'';
   document.querySelectorAll('[data-f=names]').forEach(e=>e.textContent=o.groom+' و '+o.bride);
   const oc=(o.occasion||'').trim(); document.querySelector('[data-f=occasion]').textContent=oc; $('occline').classList.toggle('hide',!oc); $('ctitle').classList.toggle('hide',!oc);
   const w=new Date(o.when);
@@ -319,7 +353,8 @@ async function rsvp(coming){
   finally{$('yes').disabled=$('no').disabled=false}
 }
 $('preview').onclick=()=>{const o=read(); valid(o)&&!past(o)?show(o,true):$('msg').textContent='اكتب الأسماء وميعاد لسه ما فاتش'};
-const view=id=>{['login','builder','archive'].forEach(v=>$(v).classList.toggle('hide',v!==id));if(id==='archive')loadList()};
+const view=id=>{if(id){delete document.documentElement.dataset.theme;stopMusic()}
+  ['login','builder','archive'].forEach(v=>$(v).classList.toggle('hide',v!==id));if(id==='archive')loadList()};
 let token=null,rtoken=null,texp=0; try{token=localStorage.getItem('staff_token');rtoken=localStorage.getItem('staff_refresh');texp=+localStorage.getItem('staff_exp')||0}catch(e){}
 function setToken(t,r,sec){token=t;rtoken=t?(r||rtoken):null;texp=t?Date.now()+(+sec||3600)*1000:0;try{if(t){localStorage.setItem('staff_token',t);localStorage.setItem('staff_refresh',rtoken||'');localStorage.setItem('staff_exp',texp)}else['staff_token','staff_refresh','staff_exp'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
 // تجديد التوكن تلقائي (بيفضل مسجل دخول لحد ما تدوس خروج)
@@ -394,10 +429,67 @@ document.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=async()=>{
   const f=$(btn.dataset.copy);
   try{await navigator.clipboard.writeText(f.value);$('msg').textContent='اللينك اتنسخ'}catch(e){f.select();$('msg').textContent='انسخ اللينك يدوي'}
 });
-$('open').onclick=()=>$('cover').classList.add('open');
+$('addcal').onclick=()=>{
+  const st=new Date(data.when), en=new Date(+st+4*36e5), oc=(data.occasion||'').trim();
+  const f=d=>d.getFullYear()+two(d.getMonth()+1)+two(d.getDate())+'T'+two(d.getHours())+two(d.getMinutes())+'00';
+  const esc=t=>String(t||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Resta//Invitation//AR','BEGIN:VEVENT',
+    'UID:'+(data.id||newId())+'@resta-invite','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),
+    'DTSTART:'+f(st),'DTEND:'+f(en),
+    'SUMMARY:'+esc((oc?oc+' ':'فرح ')+data.groom+' و '+data.bride),
+    'LOCATION:'+esc([data.hall,data.place].filter(Boolean).join('، ')),'DESCRIPTION:'+esc(MAP_URL),
+    'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:فرح بكرة','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'})); a.download='wedding-invitation.ics';
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+};
+$('open').onclick=()=>{$('cover').classList.add('open');startMusic()};
 $('yes').onclick=()=>rsvp(true);
 $('no').onclick=()=>rsvp(false);
 $('back').onclick=()=>{clearInterval(timer);$('invite').classList.add('hide');view('builder')};
+// ===== الموسيقى =====
+$('music').replaceChildren(new Option('بدون موسيقى',''),...MUSIC.map(m=>new Option(m.name,m.id)));
+let audio=null, synth=null, muted=false;
+function synthStart(){
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return null;
+  const ctx=new AC(), master=ctx.createGain(); master.gain.value=.16; master.connect(ctx.destination);
+  const chords=[[293.66,369.99,440,587.33,440,369.99],[246.94,293.66,369.99,493.88,369.99,293.66],[196,246.94,293.66,392,293.66,246.94],[220,277.18,329.63,440,329.63,277.18]];
+  const step=.45, loop=chords.length*6*step; let timer=null;
+  const bar=t0=>{
+    chords.forEach((c,ci)=>c.forEach((f,ni)=>{
+      const t=t0+(ci*6+ni)*step, o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='triangle'; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(1,t+.03); g.gain.exponentialRampToValueAtTime(.001,t+1.3);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t+1.4);
+    }));
+    timer=setTimeout(()=>bar(t0+loop),(loop-1)*1000);
+  };
+  bar(ctx.currentTime+.1);
+  return {ctx,stop(){clearTimeout(timer);ctx.close().catch(()=>{})}};
+}
+function startMusic(){
+  stopMusic();
+  const m=MUSIC.find(x=>x.id===data.music); if(!m)return;
+  try{
+    if(m.file){audio=new Audio(m.file);audio.loop=true;audio.volume=.6;audio.play().catch(()=>{})}
+    else synth=synthStart();
+  }catch(e){}
+  muted=false; $('mtoggle').textContent='🔊'; $('mtoggle').classList.remove('hide');
+}
+function stopMusic(){
+  if(audio){audio.pause();audio=null}
+  if(synth){synth.stop();synth=null}
+  $('mtoggle').classList.add('hide');
+}
+$('mtoggle').onclick=()=>{
+  muted=!muted; $('mtoggle').textContent=muted?'🔇':'🔊';
+  if(audio)muted?audio.pause():audio.play().catch(()=>{});
+  if(synth)muted?synth.ctx.suspend():synth.ctx.resume();
+};
+addEventListener('visibilitychange',()=>{
+  if(muted)return;
+  if(audio)document.hidden?audio.pause():audio.play().catch(()=>{});
+  if(synth)document.hidden?synth.ctx.suspend():synth.ctx.resume();
+});
 let weddings=[], secrets={};
 async function loadList(){
   $('lstatus').textContent='جاري تحميل السجل...';
@@ -433,12 +525,17 @@ function renderList(){
     if(o.hall)make(el,'p','القاعة: '+o.hall);
     if(o.place)make(el,'p','المكان: '+o.place);
     const btn=(text,fn)=>{const x=make(el,'button',text);x.className='alt';x.onclick=fn};
-    const links=[['لينك المعازيم',base()+'#i='+o.id]];
-    if(secrets[o.id])links.push(['لينك صاحب الفرح',new URL('guests.html',base()).href+'#e='+o.id+'&k='+secrets[o.id]]);
-    links.forEach(([name,url])=>{
+    const names=o.groom+' و '+o.bride, oc=(o.occasion||'').trim();
+    const guestMsg=url=>`يتشرف ${names} بدعوتكم${oc?' لحضور '+oc:''}\n📅 ${date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} - ${date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}\n📍 ${[o.hall,o.place].filter(Boolean).join('، ')}\n\nافتح الدعوة وأكد حضورك من هنا:\n${url}`;
+    const ownerMsg=url=>`لينك متابعة ردود المعازيم لفرح ${names}:\n${url}`;
+    const wa=text=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+    const links=[['لينك المعازيم',base()+'#i='+o.id,guestMsg]];
+    if(secrets[o.id])links.push(['لينك صاحب الفرح',new URL('guests.html',base()).href+'#e='+o.id+'&k='+secrets[o.id],ownerMsg]);
+    links.forEach(([name,url,msg])=>{
       make(el,'label',name);
       const f=document.createElement('input');f.readOnly=true;f.dir='ltr';f.value=url;el.append(f);
       btn('نسخ '+name,()=>copyText(url));
+      btn('💬 ابعت '+name+' على واتساب',()=>wa(msg(url)));
     });
     btn('تعديل',async()=>{clearHash();view('builder');await loadInvite(o.id);scrollTo(0,0)});
     const del=make(el,'button','حذف الفرح'); del.className='alt danger';
