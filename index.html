@@ -82,6 +82,7 @@ button:disabled{opacity:.5}
     </section>
     <section>
       <h2>تأكيد الحضور</h2>
+      <label for="gphone">رقم الموبايل (بيه تقدر تعدل ردك بعدين)</label><input id="gphone" type="tel" inputmode="tel" dir="ltr" maxlength="18" placeholder="01xxxxxxxxx">
       <label for="gname">اسمك</label><input id="gname" maxlength="40">
       <label for="gnum">عدد الحضور</label>
       <input id="gnum" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="اكتب العدد">
@@ -125,7 +126,7 @@ function show(o,isPreview){
   document.querySelector('[data-f=venue]').textContent=[o.hall,o.place].filter(Boolean).join('، ');
   $('maplink').href=MAP_URL;
   view(''); $('invite').classList.remove('hide');
-  $('cover').classList.remove('open'); $('thanks').textContent=''; lock(!isPreview&&!!sent(o.id));
+  $('cover').classList.remove('open'); $('thanks').textContent=''; restore(!isPreview&&o.id);
   $('back').classList.toggle('hide',!isPreview);
   clearInterval(timer); tick(); timer=setInterval(tick,1000); scrollTo(0,0);
 }
@@ -135,25 +136,49 @@ function tick(){
   $('cd').textContent=Math.floor(s/86400); $('ch').textContent=Math.floor(s/3600)%24;
   $('cm').textContent=Math.floor(s/60)%60; $('cs').textContent=s%60;
 }
-const sent=id=>{try{return localStorage.getItem('rsvp_'+id)}catch(e){return null}};
-function lock(done){
-  $('yes').disabled=$('no').disabled=done;
-  if(done)$('thanks').textContent='ردك اتسجل قبل كده، شكرًا';
+// توحيد شكل الرقم: أرقام عربي، مسافات، +20
+function phone(){
+  let p=$('gphone').value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'').replace(/^00/,'');
+  if(/^201\d{9}$/.test(p))p=p.slice(1);
+  if(/^1\d{9}$/.test(p))p='0'+p;
+  return (p.startsWith('01')?/^01\d{9}$/:/^\d{8,15}$/).test(p)?p:'';
 }
+const rsvpUrl=p=>`${DB_URL}/wedding_rsvps/${data.id}/${p}.json`;
+let loaded='';
+async function lookup(){
+  const p=phone();
+  if(preview||!data.id||!p||p===loaded)return;
+  try{
+    const r=await fetch(rsvpUrl(p)); if(!r.ok)return;
+    const x=await r.json(); if(phone()!==p)return;
+    loaded=p;
+    if(!x){$('thanks').textContent='';return}
+    $('gname').value=x.name; $('gnum').value=x.coming?x.count:'';
+    $('thanks').textContent=(x.coming?`ردك الحالي: جاي (${x.count})`:'ردك الحالي: معتذر')+'. تقدر تعدله';
+  }catch(e){}
+}
+function restore(id){
+  loaded=''; ['gphone','gname','gnum'].forEach(k=>$(k).value='');
+  if(!id)return;
+  try{$('gphone').value=localStorage.getItem('rsvp_phone_'+id)||''}catch(e){}
+  lookup();
+}
+$('gphone').oninput=lookup;
 async function rsvp(coming){
-  const name=$('gname').value.trim();
-  if(!name){$('thanks').textContent='اكتب اسمك الأول';return}
-  const num=Number($('gnum').value);
+  const p=phone(), name=$('gname').value.trim(), num=Number($('gnum').value);
+  if(!p){$('thanks').textContent='اكتب رقم موبايل صحيح';return}
+  if(!name){$('thanks').textContent='اكتب اسمك';return}
   if(coming&&!(Number.isInteger(num)&&num>=1&&num<=999)){$('thanks').textContent='اكتب عدد الحضور';return}
   if(preview){$('thanks').textContent='دي معاينة، الرد مش هيتسجل';return}
   if(!DB_URL||!data.id){$('thanks').textContent='التسجيل لسه مش متفعل';return}
-  lock(true); $('thanks').textContent='جاري التسجيل...';
+  $('yes').disabled=$('no').disabled=true; $('thanks').textContent='جاري التسجيل...';
   try{
-    const r=await fetch(`${DB_URL}/wedding_rsvps/${data.id}.json`,{method:'POST',body:JSON.stringify({name,count:coming?num:0,coming,at:{'.sv':'timestamp'}})});
+    const r=await fetch(rsvpUrl(p),{method:'PUT',body:JSON.stringify({name,count:coming?num:0,coming,at:{'.sv':'timestamp'}})});
     if(!r.ok)throw 0;
-    try{localStorage.setItem('rsvp_'+data.id,'1')}catch(e){}
-    $('thanks').textContent=coming?'تم التسجيل، منتظرينك':'تم التسجيل، شكرًا ليك';
-  }catch(e){lock(false);$('thanks').textContent='التسجيل ماتمش، جرب تاني'}
+    try{localStorage.setItem('rsvp_phone_'+data.id,p)}catch(e){}
+    loaded=p; $('thanks').textContent=coming?`تم التسجيل (${num})، منتظرينك`:'تم التسجيل، شكرًا ليك';
+  }catch(e){$('thanks').textContent='التسجيل ماتمش، جرب تاني'}
+  finally{$('yes').disabled=$('no').disabled=false}
 }
 $('preview').onclick=()=>{const o=read(); valid(o)&&!past(o)?show(o,true):$('msg').textContent='اكتب الأسماء وميعاد لسه ما فاتش'};
 const view=id=>['login','builder'].forEach(v=>$(v).classList.toggle('hide',v!==id));
@@ -173,9 +198,16 @@ function newInvite(){
   eventId=eventFor=null; $('old').value=''; $('links').classList.add('hide'); $('fresh').classList.add('hide'); $('msg').textContent='';
 }
 $('fresh').onclick=()=>{newInvite();['groom','bride'].forEach(k=>$(k).value='')};
-function showLinks(){
+async function showLinks(){
+  const url=`${DB_URL}/wedding_secrets/${eventId}.json?auth=${encodeURIComponent(token)}`;
+  const r=await fetch(url); if(!r.ok)throw 0;
+  let k=await r.json();
+  if(!k){
+    k='z'+newId()+newId();
+    if(!(await fetch(url,{method:'PUT',body:JSON.stringify(k)})).ok)throw 0;
+  }
   $('link').value=base()+'#i='+eventId;
-  $('olink').value=new URL('guests.html',base()).href+'#e='+eventId;
+  $('olink').value=new URL('guests.html',base()).href+'#e='+eventId+'&k='+k;
   $('links').classList.remove('hide'); $('fresh').classList.remove('hide');
 }
 const getInvite=async id=>{const r=await fetch(`${DB_URL}/wedding_invites/${id}.json`);if(!r.ok)throw 0;return r.json()};
@@ -184,9 +216,9 @@ $('load').onclick=async()=>{
   if(!m){$('msg').textContent='اللينك ده مش لينك دعوة قصير';return}
   try{
     const o=await getInvite(m[1]); if(!o){$('msg').textContent='الدعوة مش موجودة';return}
-    keys.forEach(k=>$(k).value=o[k]||''); eventId=m[1]; eventFor=[o.groom,o.bride].join('|'); showLinks();
+    keys.forEach(k=>$(k).value=o[k]||''); eventId=m[1]; eventFor=[o.groom,o.bride].join('|'); await showLinks();
     $('msg').textContent='عدّل البيانات ودوس حفظ، اللينك هيفضل زي ما هو';
-  }catch(e){$('msg').textContent='مقدرناش نحمل الدعوة'}
+  }catch(e){$('msg').textContent='مقدرناش نحمل الدعوة، جرب تسجل دخول تاني'}
 };
 $('copy').onclick=async()=>{
   const o=read(); if(!valid(o)){$('msg').textContent='اكتب الأسماء والتاريخ';return}
@@ -199,7 +231,7 @@ $('copy').onclick=async()=>{
     const r=await fetch(`${DB_URL}/wedding_invites/${id}.json?auth=${encodeURIComponent(token)}`,{method:'PUT',body:JSON.stringify(o)});
     if(r.status===401||r.status===403){setToken(null);view('login');$('lmsg').textContent='سجل دخول تاني، ولو اتكرر يبقى الحساب مش متضاف كموظف';$('msg').textContent='';return}
     if(!r.ok)throw 0;
-    eventId=id; eventFor=who; showLinks(); $('msg').textContent='اتحفظت. احفظ اللينكين';
+    eventId=id; eventFor=who; await showLinks(); $('msg').textContent='اتحفظت. احفظ اللينكين';
   }catch(e){$('msg').textContent='الحفظ ماتمش، جرب تاني'}
   finally{$('copy').disabled=false}
 };
