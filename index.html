@@ -183,7 +183,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 
 <div id="ver"></div>
 <script>
-const VERSION='1.2'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='1.3'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
@@ -318,14 +318,26 @@ async function rsvp(coming){
 }
 $('preview').onclick=()=>{const o=read(); valid(o)&&!past(o)?show(o,true):$('msg').textContent='اكتب الأسماء وميعاد لسه ما فاتش'};
 const view=id=>{['login','builder','archive'].forEach(v=>$(v).classList.toggle('hide',v!==id));if(id==='archive')loadList()};
-let token=null; try{token=sessionStorage.getItem('staff_token')}catch(e){}
-function setToken(t){token=t;try{t?sessionStorage.setItem('staff_token',t):sessionStorage.removeItem('staff_token')}catch(e){}}
+let token=null,rtoken=null,texp=0; try{token=localStorage.getItem('staff_token');rtoken=localStorage.getItem('staff_refresh');texp=+localStorage.getItem('staff_exp')||0}catch(e){}
+function setToken(t,r,sec){token=t;rtoken=t?(r||rtoken):null;texp=t?Date.now()+(+sec||3600)*1000:0;try{if(t){localStorage.setItem('staff_token',t);localStorage.setItem('staff_refresh',rtoken||'');localStorage.setItem('staff_exp',texp)}else['staff_token','staff_refresh','staff_exp'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
+// تجديد التوكن تلقائي (بيفضل مسجل دخول لحد ما تدوس خروج)
+let rp=null;
+function fresh(){
+  if(!token||!rtoken||texp-Date.now()>120000)return Promise.resolve();
+  return rp||(rp=(async()=>{
+    try{
+      const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rtoken)});
+      if(r.ok){const d=await r.json();setToken(d.id_token,d.refresh_token,d.expires_in)}
+      else if(r.status===400){setToken(null);view('login')}
+    }catch(e){}finally{rp=null}
+  })());
+}
 $('signin').onclick=async()=>{
   $('lmsg').textContent='جاري الدخول...';
   try{
     const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value,returnSecureToken:true})});
     if(!r.ok)throw 0;
-    setToken((await r.json()).idToken); $('pass').value=''; $('lmsg').textContent=''; view('builder');
+    const d=await r.json(); setToken(d.idToken,d.refreshToken,d.expiresIn); $('pass').value=''; $('lmsg').textContent=''; view('builder');
   }catch(e){$('lmsg').textContent='الإيميل أو كلمة السر غلط، أو الاتصال ضعيف'}
 };
 $('pass').onkeydown=e=>{if(e.key==='Enter')$('signin').click()};
@@ -339,6 +351,7 @@ function newInvite(){
 const clearForm=()=>{newInvite();['groom','bride','when','hall'].forEach(k=>$(k).value='');paintWhen();scrollTo(0,0)};
 $('fresh').onclick=clearForm;
 async function showLinks(){
+  await fresh();
   const url=`${DB_URL}/wedding_secrets/${eventId}.json?auth=${encodeURIComponent(token)}`;
   const r=await fetch(url); if(!r.ok)throw 0;
   let k=await r.json();
@@ -367,6 +380,7 @@ $('copy').onclick=async()=>{
   const id=eventId&&(eventFor===who||confirm('الأسماء اتغيرت. دوس موافق لتعديل نفس الفرح، أو إلغاء لعمل فرح جديد'))?eventId:newId();
   $('copy').disabled=true; $('msg').textContent='جاري الحفظ...';
   try{
+    await fresh();
     const r=await fetch(`${DB_URL}/wedding_invites/${id}.json?auth=${encodeURIComponent(token)}`,{method:'PUT',body:JSON.stringify(o)});
     if(r.status===401||r.status===403){setToken(null);view('login');$('lmsg').textContent='سجل دخول تاني، ولو اتكرر يبقى الحساب مش متضاف كموظف';$('msg').textContent='';return}
     if(!r.ok)throw 0;
@@ -386,6 +400,7 @@ let weddings=[], secrets={};
 async function loadList(){
   $('lstatus').textContent='جاري تحميل السجل...';
   try{
+    await fresh();
     const get=async n=>{const r=await fetch(`${DB_URL}/${n}.json?auth=${encodeURIComponent(token)}`);if(!r.ok)throw 0;return (await r.json())||{}};
     const [inv,sec]=await Promise.all([get('wedding_invites'),get('wedding_secrets')]);
     secrets=sec;
@@ -429,6 +444,7 @@ function renderList(){
       if(!confirm('متأكد إنك عايز تمسح فرح '+o.groom+' و '+o.bride+'؟\nهيتمسح معاه لينك الدعوة وكل ردود المعازيم، ومينفعش يتسترجع'))return;
       del.disabled=true; $('lstatus').textContent='جاري الحذف...';
       try{
+        await fresh();
         const rm=n=>fetch(`${DB_URL}/${n}/${o.id}.json?auth=${encodeURIComponent(token)}`,{method:'DELETE'});
         const r=await rm('wedding_invites');
         if(r.status===401||r.status===403){setToken(null);view('login');$('lmsg').textContent='سجل دخول تاني، ولو اتكرر يبقى الحساب مش متضاف كموظف';return}
@@ -456,6 +472,7 @@ async function route(){
   }catch(e){document.body.innerHTML='<p style="text-align:center;padding:60px 20px">الدعوة مش متاحة، تأكد من اللينك أو جرب تاني</p>'}
 }
 addEventListener('hashchange',route); route();
+addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()}); setInterval(fresh,300000); fresh();
 
 // ===== رقم الإصدار + تحديث تلقائي لو فيه نسخة أحدث =====
 document.getElementById('ver').textContent='الإصدار '+VERSION;
