@@ -53,7 +53,7 @@ button:disabled{opacity:.5}
   <label for="place">المكان</label><input id="place" maxlength="80" value="فندق ريستا بورسعيد">
   <button id="preview">معاينة الدعوة</button>
   <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
-  <button id="fresh" class="alt hide">دعوة جديدة</button>
+  <button id="fresh" class="alt hide">فرح جديد</button>
   <button id="logout" class="alt">خروج</button>
   <h2 style="margin-top:28px">سجل الأفراح</h2>
   <label for="search">بحث بالاسم</label><input id="search" type="search">
@@ -243,7 +243,7 @@ $('copy').onclick=async()=>{
   if(past(o)){$('msg').textContent='الميعاد ده فات، اختار ميعاد جديد';return}
   const who=[o.groom,o.bride].join('|');
   // تغيير الأسماء في دعوة محفوظة = تعديل لها لو المستخدم وافق، غير كده دعوة جديدة
-  const id=eventId&&(eventFor===who||confirm('الأسماء اتغيرت. دوس موافق لتعديل نفس الدعوة، أو إلغاء لعمل دعوة جديدة'))?eventId:newId();
+  const id=eventId&&(eventFor===who||confirm('الأسماء اتغيرت. دوس موافق لتعديل نفس الفرح، أو إلغاء لعمل فرح جديد'))?eventId:newId();
   $('copy').disabled=true; $('msg').textContent='جاري الحفظ...';
   try{
     const r=await fetch(`${DB_URL}/wedding_invites/${id}.json?auth=${encodeURIComponent(token)}`,{method:'PUT',body:JSON.stringify(o)});
