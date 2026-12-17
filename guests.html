@@ -40,6 +40,7 @@ li a{padding:6px 0}
 button{min-height:44px;touch-action:manipulation}
 body{min-height:100vh}
 .logo{display:block;max-width:170px;max-height:90px;width:auto;height:auto;object-fit:contain;margin:0 auto 14px}
+#ver{text-align:center;font-size:11px;color:var(--plum);opacity:.65;padding:8px 0 20px}
 </style>
 </head>
 <body>
@@ -55,7 +56,9 @@ body{min-height:100vh}
   <ul id="list"></ul>
   <button id="refresh">تحديث</button>
 </div>
+<div id="ver"></div>
 <script>
+const VERSION='1.0'; // رقم الإصدار: غيّره مع كل تعديل
 // نفس اللينك اللي في invitation.html
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const $=id=>document.getElementById(id);
@@ -82,6 +85,18 @@ async function load(){
   }catch(e){$('msg').textContent='مقدرناش نحمل البيانات، جرب تحديث'}
 }
 $('refresh').onclick=load; load(); setInterval(load,30000);
+
+// ===== رقم الإصدار + تحديث تلقائي لو فيه نسخة أحدث =====
+document.getElementById('ver').textContent='الإصدار '+VERSION;
+document.querySelectorAll('img.logo').forEach(i=>i.src='001.png?v='+VERSION);
+document.querySelectorAll('link[rel$=icon]').forEach(l=>l.href='001.png?v='+VERSION);
+(async()=>{
+  try{
+    const r=await fetch(location.pathname,{cache:'reload'}); if(!r.ok)return;
+    const m=(await r.text()).match(/VERSION='(\d[^']*)'/);
+    if(m&&m[1]!==VERSION&&!sessionStorage.getItem('upd_'+m[1])){sessionStorage.setItem('upd_'+m[1],'1');location.reload()}
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
