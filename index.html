@@ -99,6 +99,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
   <div id="editing" class="item hide"><span id="ename"></span><button id="fresh" class="alt">فرح جديد</button></div>
   <label for="groom">اسم العريس</label><input id="groom" maxlength="30">
   <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
+  <label for="occasion">المناسبة (اختياري، لو فاضي مش هيتكتب حاجة)</label><input id="occasion" maxlength="30" placeholder="مثال: زفافهما أو خطوبتهما">
   <label for="whenbtn">التاريخ والساعة</label><input id="when" type="hidden"><button type="button" id="whenbtn" class="field">اختار التاريخ والساعة</button>
   <label for="hall">القاعة</label><input id="hall" maxlength="50">
   <label for="place" class="hide">المكان</label><input id="place" class="hide" maxlength="80" value="فندق ريستا بورسعيد" readonly>
@@ -155,7 +156,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
     <div class="card">
       <p>يتشرّفان</p>
       <p class="names" data-f="names"></p>
-      <p>بدعوتكم لحضور حفل زفافهما</p>
+      <p id="occline" class="hide">بدعوتكم لحضور حفل <span data-f="occasion"></span></p>
       <p data-f="date" style="color:var(--gold);margin-top:12px"></p>
       <p data-f="venue"></p>
       <img class="logo" style="margin-top:18px" src="001.png" alt="شعار الفندق" onerror="this.classList.add('hide')">
@@ -183,12 +184,12 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 
 <div id="ver"></div>
 <script>
-const VERSION='1.3'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='1.5'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
-const keys=['groom','bride','when','hall'];
+const keys=['groom','bride','when','hall','occasion'];
 const PLACE='فندق ريستا بورسعيد'; // المكان ثابت
 const MAP_URL='https://maps.app.goo.gl/32giJ7AC8a6haas16';
 let data, timer, preview;
@@ -253,6 +254,7 @@ const valid=o=>o.groom&&o.bride&&!isNaN(new Date(o.when));
 function show(o,isPreview){
   data=o; preview=isPreview;
   document.querySelectorAll('[data-f=names]').forEach(e=>e.textContent=o.groom+' و '+o.bride);
+  const oc=(o.occasion||'').trim(); document.querySelector('[data-f=occasion]').textContent=oc; $('occline').classList.toggle('hide',!oc); $('ctitle').classList.toggle('hide',!oc);
   const w=new Date(o.when);
   document.querySelector('[data-f=date]').textContent=w.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' - '+w.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
   document.querySelector('[data-f=venue]').textContent=[o.hall,o.place].filter(Boolean).join('، ');
@@ -264,7 +266,7 @@ function show(o,isPreview){
 }
 function tick(){
   let s=Math.max(0,Math.floor((new Date(data.when)-Date.now())/1000));
-  $('ctitle').textContent=s?'فاضل على الفرح':'النهارده الفرح 🎉';
+  const oc=(data.occasion||'').trim(); $('ctitle').textContent=oc?(s?'فاضل على '+oc:'النهارده '+oc+' 🎉'):'';
   $('cd').textContent=Math.floor(s/86400); $('ch').textContent=Math.floor(s/3600)%24;
   $('cm').textContent=Math.floor(s/60)%60; $('cs').textContent=s%60;
 }
@@ -348,7 +350,7 @@ $('closelist').onclick=()=>{clearHash();view('builder')};
 function newInvite(){
   eventId=eventFor=null; $('links').classList.add('hide'); $('editing').classList.add('hide'); $('msg').textContent='';
 }
-const clearForm=()=>{newInvite();['groom','bride','when','hall'].forEach(k=>$(k).value='');paintWhen();scrollTo(0,0)};
+const clearForm=()=>{newInvite();['groom','bride','when','hall','occasion'].forEach(k=>$(k).value='');paintWhen();scrollTo(0,0)};
 $('fresh').onclick=clearForm;
 async function showLinks(){
   await fresh();
