@@ -77,6 +77,7 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 #pok,#pcancel{margin-top:6px}
 #editing{margin:0 0 8px;color:var(--rose)}
 .logo{display:block;max-width:170px;max-height:90px;width:auto;height:auto;object-fit:contain;margin:0 auto 14px}
+.item button.danger{color:#C0173B;border-color:#E9A3B3}
 </style>
 </head>
 <body>
@@ -417,6 +418,21 @@ function renderList(){
       btn('نسخ '+name,()=>copyText(url));
     });
     btn('تعديل',async()=>{clearHash();view('builder');await loadInvite(o.id);scrollTo(0,0)});
+    const del=make(el,'button','حذف الفرح'); del.className='alt danger';
+    del.onclick=async()=>{
+      if(!confirm('متأكد إنك عايز تمسح فرح '+o.groom+' و '+o.bride+'؟\nهيتمسح معاه لينك الدعوة وكل ردود المعازيم، ومينفعش يتسترجع'))return;
+      del.disabled=true; $('lstatus').textContent='جاري الحذف...';
+      try{
+        const rm=n=>fetch(`${DB_URL}/${n}/${o.id}.json?auth=${encodeURIComponent(token)}`,{method:'DELETE'});
+        const r=await rm('wedding_invites');
+        if(r.status===401||r.status===403){setToken(null);view('login');$('lmsg').textContent='سجل دخول تاني، ولو اتكرر يبقى الحساب مش متضاف كموظف';return}
+        if(!r.ok)throw 0;
+        await Promise.allSettled([rm('wedding_secrets'),rm('wedding_rsvps')]);
+        weddings=weddings.filter(w=>w.id!==o.id); delete secrets[o.id];
+        if(eventId===o.id)newInvite();
+        renderList();
+      }catch(e){del.disabled=false;$('lstatus').textContent='الحذف ماتمش، جرب تاني'}
+    };
     return el;
   }));
 }
