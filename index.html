@@ -149,6 +149,9 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 .env.play .es{opacity:0;transform:scale(.5)}
 .env.play .el{transform:translateY(-70%)}
 @media(prefers-reduced-motion:reduce){#fx *,.env *{transition-duration:.01s!important;transition-delay:0s!important}}
+.qa{display:flex;gap:8px}.qa button{margin-top:8px;font-size:13px;padding:8px 4px}
+#pback{position:fixed;top:calc(26px + env(safe-area-inset-top));right:12px;width:auto;min-height:44px;margin:0;padding:8px 16px;border-radius:30px;z-index:25;font-size:15px;background:#fff;color:var(--rose);box-shadow:0 6px 14px -6px rgba(0,0,0,.4)}
+[data-theme=gold] #pback{background:#14233f;color:#C4A35A}
 </style>
 </head>
 <body>
@@ -217,6 +220,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 </div>
 
 <div id="invite" class="hide">
+  <button type="button" id="pback" class="hide">→ رجوع</button>
   <button type="button" id="mtoggle" class="hide" aria-label="تشغيل أو إيقاف الموسيقى">🔊</button>
   <div id="done" class="hide">
     <div class="seal">✓</div>
@@ -273,7 +277,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='2.1'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='2.2'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
@@ -375,7 +379,7 @@ function show(o,isPreview){
   $('maplink').href=MAP_URL;
   view(''); $('invite').classList.remove('hide');
   $('cover').classList.remove('open'); $('thanks').textContent=''; restore(!isPreview&&o.id); $('done').classList.add('hide');
-  $('back').classList.toggle('hide',!isPreview);
+  $('pback').classList.toggle('hide',!isPreview); $('back').classList.toggle('hide',!isPreview); $('back').textContent=location.hash.startsWith('#p=')?'رجوع للسجل':'رجوع للتعديل';
   clearInterval(timer); tick(); timer=setInterval(tick,1000); scrollTo(0,0);
 }
 function tick(){
@@ -559,7 +563,8 @@ function playOpen(){
 $('open').onclick=()=>{startMusic();playOpen()};
 $('yes').onclick=()=>rsvp(true);
 $('no').onclick=()=>rsvp(false);
-$('back').onclick=()=>{clearInterval(timer);$('invite').classList.add('hide');view('builder')};
+$('pback').onclick=()=>$('back').onclick();
+$('back').onclick=()=>{if(location.hash.startsWith('#p=')){location.hash='list';return}clearInterval(timer);$('invite').classList.add('hide');view('builder')};
 // ===== الموسيقى =====
 $('music').replaceChildren(new Option('بدون موسيقى',''),...MUSIC.map(m=>new Option(m.name,m.id)));
 let audio=null, synth=null, muted=false;
@@ -604,7 +609,7 @@ addEventListener('visibilitychange',()=>{
   if(audio)document.hidden?audio.pause():audio.play().catch(()=>{});
   if(synth)document.hidden?synth.ctx.suspend():synth.ctx.resume();
 });
-let weddings=[], secrets={};
+let weddings=[], secrets={}, openId=null;
 async function loadList(){
   $('lstatus').textContent='جاري تحميل السجل...';
   try{
@@ -629,7 +634,7 @@ function renderList(){
   const rows=weddings.filter(o=>(o.groom+' و '+o.bride).includes(q));
   $('lstatus').textContent=rows.length?'':(q?'مفيش نتيجة':'لسه مفيش أفراح');
   $('list').replaceChildren(...rows.map(o=>{
-    const el=document.createElement('details'); el.className='item';
+    const el=document.createElement('details'); el.className='item'; el.open=o.id===openId; el.ontoggle=()=>{if(el.open)openId=o.id;else if(openId===o.id)openId=null};
     const make=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
     const date=new Date(o.when);
     const head=make(el,'summary','');
@@ -639,12 +644,16 @@ function renderList(){
     if(o.hall)make(el,'p','القاعة: '+o.hall);
     if(o.place)make(el,'p','المكان: '+o.place);
     const btn=(text,fn)=>{const x=make(el,'button',text);x.className='alt';x.onclick=fn};
+    const ownerUrl=secrets[o.id]?new URL('guests.html',base()).href+'#e='+o.id+'&k='+secrets[o.id]:'';
+    const qa=make(el,'div',''); qa.className='qa';
+    const q1=make(qa,'button','👁 معاينة الدعوة'); q1.className='alt'; q1.onclick=()=>{location.hash='p='+o.id};
+    if(ownerUrl){const q2=make(qa,'button','📊 صفحة صاحب الفرح'); q2.className='alt'; q2.onclick=()=>{location.href=ownerUrl}}
     const names=o.groom+' و '+o.bride, oc=(o.occasion||'').trim();
     const guestMsg=url=>`يتشرف ${names} بدعوتكم${oc?' لحضور '+oc:''}\nالموعد: ${date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} - ${date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}\nالمكان: ${[o.hall,o.place].filter(Boolean).join('، ')}\n\nافتح الدعوة وأكد حضورك من هنا:\n${url}`;
     const ownerMsg=url=>`لينك متابعة ردود المعازيم لفرح ${names}:\n${url}`;
     const wa=text=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
     const links=[['لينك المعازيم',base()+'#i='+o.id,guestMsg]];
-    if(secrets[o.id])links.push(['لينك صاحب الفرح',new URL('guests.html',base()).href+'#e='+o.id+'&k='+secrets[o.id],ownerMsg]);
+    if(ownerUrl)links.push(['لينك صاحب الفرح',ownerUrl,ownerMsg]);
     links.forEach(([name,url,msg])=>{
       make(el,'label',name);
       const f=document.createElement('input');f.readOnly=true;f.dir='ltr';f.value=url;el.append(f);
@@ -674,7 +683,14 @@ function renderList(){
 $('search').oninput=renderList;
 async function route(){
   const h=location.hash;
+  if(!/^#[ipd]=/.test(h)){$('invite').classList.add('hide');clearInterval(timer);stopMusic()}
   try{
+    if(h.startsWith('#p=')){ // معاينة دعوة محفوظة (للموظف) من السجل
+      if(!token){view('login');return}
+      const id=h.slice(3); if(!/^[a-f0-9]{12}$/.test(id))throw 0;
+      const o=await getInvite(id); if(!o||!valid(o))throw 0;
+      show({...o,id},true); return;
+    }
     if(h.startsWith('#i=')){
       const id=h.slice(3); if(!/^[a-f0-9]{12}$/.test(id))throw 0;
       const o=await getInvite(id); if(!o||!valid(o))throw 0;
