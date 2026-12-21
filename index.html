@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#FFF8F0">
 <title>دعوة فرح</title>
 <link rel="icon" type="image/png" href="001.png">
@@ -103,6 +104,12 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 [data-theme=emerald] .card::before{color:#1F6B53}
 [data-theme=emerald] .count div:nth-child(n){background:#EAF4EE}
 [data-theme=emerald] .seal{box-shadow:0 0 0 6px #fff,0 0 0 8px #C9A24D,0 16px 30px -10px rgba(31,107,83,.6)}
+textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.6}
+.plist{list-style:none;margin-top:10px}
+.plist li{background:#fff;border:1.5px solid var(--gold2);border-radius:12px;padding:8px 12px;margin-bottom:6px;text-align:center}
+.note{white-space:pre-line;text-align:center;background:#fff;border:1.5px solid var(--gold2);border-radius:12px;padding:12px;margin-top:10px}
+[data-theme=gold] .plist li,[data-theme=gold] .note{background:#14233f}
+[data-theme=emerald] .plist li,[data-theme=emerald] .note{background:#fff}
 </style>
 </head>
 <body>
@@ -120,13 +127,19 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
   <div id="editing" class="item hide"><span id="ename"></span><button id="fresh" class="alt">فرح جديد</button></div>
   <label for="groom">اسم العريس</label><input id="groom" maxlength="30">
   <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
-  <label for="occasion">المناسبة (اختياري، لو فاضي مش هيتكتب حاجة)</label><input id="occasion" maxlength="30" placeholder="مثال: زفافهما أو خطوبتهما">
+  <label for="occsel">المناسبة</label>
+  <select id="occsel"><option value="">بدون ذكر مناسبة</option><option>زفافهما</option><option>خطوبتهما</option><option>عقد قرانهما</option><option>حنتهما</option><option value="__other">مناسبة تانية...</option></select>
+  <input id="occasion" class="hide" maxlength="30" placeholder="اكتب المناسبة، مثال: خطوبتهما">
   <label for="theme">شكل الدعوة</label>
   <select id="theme"><option value="">بهجة (الألوان الحالية)</option><option value="gold">ذهبي كلاسيك (كحلي وذهبي)</option><option value="emerald">زمردي (أخضر وذهبي)</option></select>
   <label for="music">الموسيقى</label>
   <select id="music"></select>
   <label for="whenbtn">التاريخ والساعة</label><input id="when" type="hidden"><button type="button" id="whenbtn" class="field">اختار التاريخ والساعة</button>
   <label for="hall">القاعة</label><input id="hall" maxlength="50">
+  <label for="program">برنامج السهرة (اختياري، سطر لكل فقرة)</label>
+  <textarea id="program" rows="4" maxlength="600" placeholder="٨:٠٠ دخول المعازيم&#10;٩:٠٠ دخول العروسين"></textarea>
+  <label for="notes">ملاحظات للمعازيم (اختياري)</label>
+  <textarea id="notes" rows="3" maxlength="600" placeholder="مثال: كود اللبس رسمي. المواقف متاحة أمام الفندق."></textarea>
   <label for="place" class="hide">المكان</label><input id="place" class="hide" maxlength="80" value="فندق ريستا بورسعيد" readonly>
   <button id="preview">معاينة الدعوة</button>
   <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
@@ -195,12 +208,18 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
       <a class="btn alt" id="maplink" target="_blank" rel="noopener">📍 الموقع على الخريطة</a>
       <button type="button" class="alt" id="addcal">📅 أضف الموعد لتقويمك</button>
     </section>
+    <section id="progsec" class="hide"><h2>برنامج السهرة</h2><ul id="proglist" class="plist"></ul></section>
+    <section id="notesec" class="hide"><h2>ملاحظات</h2><p id="notetext" class="note"></p></section>
     <section>
       <h2>تأكيد الحضور</h2>
       <label for="gphone">رقم الموبايل (بيه تقدر تعدل ردك بعدين)</label><input id="gphone" type="tel" inputmode="tel" dir="ltr" maxlength="18" placeholder="01xxxxxxxxx">
       <label for="gname">اسمك</label><input id="gname" maxlength="40">
       <label for="gnum">عدد الحضور</label>
       <input id="gnum" type="text" inputmode="numeric" maxlength="3" placeholder="اكتب العدد">
+      <label for="gside">أنت من طرف مين؟</label>
+      <select id="gside"><option value="">اختار</option><option value="g">طرف العريس</option><option value="b">طرف العروسة</option></select>
+      <label for="gnote">ملاحظة (اختياري)</label>
+      <input id="gnote" maxlength="120" placeholder="مثال: معايا طفل">
       <button id="yes">جاي إن شاء الله</button>
       <button id="no" class="alt">معتذر</button>
       <p id="thanks" style="text-align:center;margin-top:10px"></p>
@@ -211,13 +230,14 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 
 <div id="ver"></div>
 <script>
-const VERSION='1.8'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='1.9'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
-const keys=['groom','bride','when','hall','occasion','theme','music'];
+const keys=['groom','bride','when','hall','occasion','theme','music','program','notes'];
 const THEMES=['gold','emerald'];
+const PRESETS=['زفافهما','خطوبتهما','عقد قرانهما','حنتهما'];
 // قايمة الموسيقى: ضيف أغنية بإنك ترفع ملف mp3 في فولدر music جنب index.html وتكتب سطر هنا
 // مثال: {id:'song1',name:'اسم الأغنية',file:'music/song1.mp3'}
 // خد بالك: استخدم موسيقى عندك ترخيصها أو مجانية
@@ -293,6 +313,10 @@ function show(o,isPreview){
   const w=new Date(o.when);
   document.querySelector('[data-f=date]').textContent=w.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' - '+w.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
   document.querySelector('[data-f=venue]').textContent=[o.hall,o.place].filter(Boolean).join('، ');
+  const prog=(o.program||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,12);
+  $('proglist').replaceChildren(...prog.map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
+  $('progsec').classList.toggle('hide',!prog.length);
+  const nt=(o.notes||'').trim(); $('notetext').textContent=nt; $('notesec').classList.toggle('hide',!nt);
   $('maplink').href=MAP_URL;
   view(''); $('invite').classList.remove('hide');
   $('cover').classList.remove('open'); $('thanks').textContent=''; restore(!isPreview&&o.id); $('done').classList.add('hide');
@@ -323,12 +347,12 @@ async function lookup(){
     const x=await r.json(); if(phone()!==p)return;
     loaded=p;
     if(!x){$('thanks').textContent='';return}
-    $('gname').value=x.name; $('gnum').value=x.coming?x.count:'';
+    $('gname').value=x.name; $('gnum').value=x.coming?x.count:''; $('gside').value=x.side||''; $('gnote').value=x.note||'';
     $('thanks').textContent=(x.coming?`ردك الحالي: جاي (${x.count})`:'ردك الحالي: معتذر')+'. تقدر تعدله';
   }catch(e){}
 }
 function restore(id){
-  loaded=''; ['gphone','gname','gnum'].forEach(k=>$(k).value='');
+  loaded=''; ['gphone','gname','gnum','gside','gnote'].forEach(k=>$(k).value='');
   if(!id)return;
   try{$('gphone').value=localStorage.getItem('rsvp_phone_'+id)||''}catch(e){}
   lookup();
@@ -339,11 +363,12 @@ async function rsvp(coming){
   if(!p){$('thanks').textContent='اكتب رقم موبايل صحيح';return}
   if(!name){$('thanks').textContent='اكتب اسمك';return}
   if(coming&&!(Number.isInteger(num)&&num>=1&&num<=999)){$('thanks').textContent='اكتب عدد الحضور';return}
+  if(coming&&!$('gside').value){$('thanks').textContent='اختار طرف العريس أو العروسة';return}
   if(preview){$('thanks').textContent='دي معاينة، الرد مش هيتسجل';return}
   if(!DB_URL||!data.id){$('thanks').textContent='التسجيل لسه مش متفعل';return}
   $('yes').disabled=$('no').disabled=true; $('thanks').textContent='جاري التسجيل...';
   try{
-    const r=await fetch(rsvpUrl(p),{method:'PUT',body:JSON.stringify({name,count:coming?num:0,coming,at:{'.sv':'timestamp'}})});
+    const r=await fetch(rsvpUrl(p),{method:'PUT',body:JSON.stringify({name,count:coming?num:0,coming,side:$('gside').value,note:$('gnote').value.trim(),at:{'.sv':'timestamp'}})});
     if(!r.ok)throw 0;
     try{localStorage.setItem('rsvp_phone_'+data.id,p)}catch(e){}
     loaded=p; $('thanks').textContent='';
@@ -383,10 +408,20 @@ const clearHash=()=>history.replaceState(null,'',base());
 $('logout').onclick=()=>{setToken(null);clearHash();view('login')};
 $('openlist').onclick=()=>{location.hash='list'};
 $('closelist').onclick=()=>{clearHash();view('builder')};
+function syncOcc(){
+  const v=$('occasion').value.trim();
+  $('occsel').value=!v?'':PRESETS.includes(v)?v:'__other';
+  $('occasion').classList.toggle('hide',$('occsel').value!=='__other');
+}
+$('occsel').onchange=()=>{
+  const v=$('occsel').value;
+  if(v==='__other'){$('occasion').value='';$('occasion').classList.remove('hide');$('occasion').focus()}
+  else{$('occasion').value=v;$('occasion').classList.add('hide')}
+};
 function newInvite(){
   eventId=eventFor=null; $('links').classList.add('hide'); $('editing').classList.add('hide'); $('msg').textContent='';
 }
-const clearForm=()=>{newInvite();['groom','bride','when','hall','occasion'].forEach(k=>$(k).value='');paintWhen();scrollTo(0,0)};
+const clearForm=()=>{newInvite();keys.forEach(k=>$(k).value='');syncOcc();paintWhen();scrollTo(0,0)};
 $('fresh').onclick=clearForm;
 async function showLinks(){
   await fresh();
@@ -406,7 +441,7 @@ async function loadInvite(id){
   clearForm(); $('msg').textContent='جاري التحميل...';
   try{
     const o=await getInvite(id); if(!o){$('msg').textContent='الدعوة مش موجودة';return}
-    keys.forEach(k=>$(k).value=o[k]||''); paintWhen(); eventId=id; eventFor=[o.groom,o.bride].join('|'); await showLinks();
+    keys.forEach(k=>$(k).value=o[k]||''); syncOcc(); paintWhen(); eventId=id; eventFor=[o.groom,o.bride].join('|'); await showLinks();
     $('msg').textContent='عدّل البيانات ودوس حفظ، اللينك هيفضل زي ما هو';
   }catch(e){$('msg').textContent='مقدرناش نحمل الدعوة، جرب تسجل دخول تاني'}
 }
