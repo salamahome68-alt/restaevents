@@ -293,7 +293,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='2.7'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='2.8'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
@@ -589,7 +589,13 @@ function playOpen(){
   $('fx').classList.add('play'); $('envbox').classList.add('play');
   openTimer=setTimeout(()=>{$('cover').classList.add('open');$('fx').classList.add('hide')},OPEN_MS[op]);
 }
-$('open').onclick=()=>{startMusic();playOpen()};
+// ملء الشاشة للمعزوم: لازم يتطلب من لمسة، ولو المتصفح مش بيدعمه (زي الآيفون) الدعوة بتفتح عادي
+function goFull(){
+  const d=document.documentElement, f=d.requestFullscreen||d.webkitRequestFullscreen;
+  if(!f||preview)return;
+  try{const p=f.call(d,{navigationUI:'hide'});if(p)p.catch(()=>{})}catch(e){}
+}
+$('open').onclick=()=>{goFull();startMusic();playOpen()};
 // زرار التنبيه: بيختفي لما المعزوم يوصل لخانات التسجيل
 $('more').onclick=()=>$('rsvp').scrollIntoView({behavior:'smooth'});
 if('IntersectionObserver' in window)new IntersectionObserver(([e])=>$('more').classList.toggle('off',e.isIntersecting),{rootMargin:'0px 0px -140px 0px'}).observe($('rsvp'));
