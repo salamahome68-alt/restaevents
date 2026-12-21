@@ -160,6 +160,8 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 #invite>.wrap{padding-bottom:110px}
 #rsvp{scroll-margin-top:30px}
 @keyframes nudge{50%{transform:translateY(5px)}}
+.open-link{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:14px auto 2px;border-radius:50%;border:1.5px solid var(--gold2);font-size:26px;text-decoration:none}
+.open-link+small{display:block;font-weight:600;color:var(--plum)}
 </style>
 </head>
 <body>
@@ -286,7 +288,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='2.3'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='2.4'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
@@ -667,8 +669,9 @@ function renderList(){
     const links=[['لينك المعازيم',base()+'#i='+o.id,guestMsg]];
     if(ownerUrl)links.push(['لينك صاحب الفرح',ownerUrl,ownerMsg]);
     links.forEach(([name,url,msg])=>{
-      make(el,'label',name);
-      const f=document.createElement('input');f.readOnly=true;f.dir='ltr';f.value=url;el.append(f);
+      const a=make(el,'a','🔗'); a.className='open-link'; a.href=url; a.target='_blank'; a.rel='noopener';
+      a.title='فتح '+name; a.setAttribute('aria-label','فتح '+name+' في صفحة جديدة');
+      make(el,'small',name);
       btn('نسخ '+name,()=>copyText(url));
       btn('💬 ابعت '+name+' على واتساب',()=>wa(msg(url)));
     });
