@@ -110,6 +110,45 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 .note{white-space:pre-line;text-align:center;background:#fff;border:1.5px solid var(--gold2);border-radius:12px;padding:12px;margin-top:10px}
 [data-theme=gold] .plist li,[data-theme=gold] .note{background:#14233f}
 [data-theme=emerald] .plist li,[data-theme=emerald] .note{background:#fff}
+/* ===== الافتتاحيات ===== */
+#fx{position:fixed;top:0;left:0;right:0;bottom:0;z-index:4;pointer-events:none;perspective:1400px;overflow:hidden}
+.fp{position:absolute;top:0;bottom:0;width:50.5%;transition:transform 1.6s cubic-bezier(.7,0,.25,1)}
+#fx .l{left:0}#fx .r{right:0}
+#cover[data-op=curtain],#cover[data-op=doors],#cover[data-op=marble]{background:transparent;color:#fff}
+#cover[data-op=curtain] .names,#cover[data-op=doors] .names,#cover[data-op=marble] .names{color:#F2D58B}
+#cover[data-op=envelope] .seal{display:none}
+#cover.playing>*:not(#envbox){opacity:0;transition:opacity .45s}
+#cover.playing #open{pointer-events:none}
+/* ستارة */
+#fx[data-s=curtain] .fp{background:repeating-linear-gradient(90deg,rgba(0,0,0,.30) 0 6px,transparent 6px 30px,rgba(255,255,255,.08) 30px 36px),linear-gradient(#7d1f3a,#52112a);box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
+#fx[data-s=curtain].play .l{transform:translateX(-102%)}#fx[data-s=curtain].play .r{transform:translateX(102%)}
+.rod{position:absolute;top:0;left:0;right:0;height:12px;background:linear-gradient(#F2D58B,#a8843a);box-shadow:0 4px 10px rgba(0,0,0,.4);transition:opacity .4s 1.2s}
+#fx.play .rod{opacity:0}
+/* باب مزدوج */
+#fx[data-s=doors] .fp{background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 2px,transparent 2px 22px),linear-gradient(135deg,#0d2a47,#16406a);transition-duration:1.7s}
+#fx[data-s=doors] .l{transform-origin:left center;border-right:3px solid #C4A35A}
+#fx[data-s=doors] .r{transform-origin:right center;border-left:3px solid #C4A35A}
+#fx[data-s=doors].play .l{transform:rotateY(95deg)}#fx[data-s=doors].play .r{transform:rotateY(-95deg)}
+#fx[data-s=doors] i{position:absolute;top:6%;bottom:6%;left:9%;right:9%;border:2px solid #C4A35A;border-radius:140px 140px 8px 8px;box-shadow:inset 0 0 0 6px rgba(196,163,90,.12)}
+#fx[data-s=doors] i::after{content:"";position:absolute;top:52%;width:14px;height:14px;border-radius:50%;background:#E3C77F;box-shadow:0 0 8px #C4A35A}
+#fx[data-s=doors] .l i::after{right:10px}#fx[data-s=doors] .r i::after{left:10px}
+/* رخام */
+#fx[data-s=marble] .fp{width:50.3%;background:repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 2px,transparent 2px 46px),radial-gradient(circle at 30% 18%,#2a2a33,transparent 55%),radial-gradient(circle at 70% 80%,#1e1e26,transparent 50%),#0b0b0e;transition:transform 1.3s cubic-bezier(.7,0,.25,1) .55s}
+#fx[data-s=marble].play .l{transform:translateX(-101%)}#fx[data-s=marble].play .r{transform:translateX(101%)}
+.fl{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:linear-gradient(#F2D58B,#C4A35A);box-shadow:0 0 14px #F2D58B;transform:scaleY(0);transform-origin:top;transition:transform .5s ease-out,opacity .4s 1s}
+#fx.play .fl{transform:scaleY(1);opacity:0}
+/* ظرف بختم شمع */
+.env{position:relative;width:min(78vw,300px);aspect-ratio:3/2;margin:6px 0 22px;perspective:900px}
+.env>div{position:absolute}
+.eb{inset:0;background:linear-gradient(#f7e9cf,#e9d0a0);border:1.5px solid var(--gold2);border-radius:8px;box-shadow:0 16px 30px -14px rgba(0,0,0,.45)}
+.el{left:9%;right:9%;top:10%;bottom:10%;background:#fff;border:1px solid var(--gold2);border-radius:4px;display:flex;align-items:center;justify-content:center;color:#C2255C;font-size:32px;z-index:1;transition:transform 1s ease-in-out .7s}
+.ef{inset:0;z-index:2;background:linear-gradient(#f1dcae,#e3c48a);clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%);border-radius:8px}
+.efl{top:0;left:0;right:0;height:58%;z-index:3;transform-origin:top;background:linear-gradient(#ecd3a0,#d9b778);clip-path:polygon(0 0,100% 0,50% 100%);transition:transform .8s ease-in-out,z-index 0s .35s}
+.es{left:50%;top:58%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;z-index:4;display:flex;align-items:center;justify-content:center;color:#ffd9a0;font-size:24px;background:radial-gradient(circle at 35% 30%,#e0586c,#8f1d33);box-shadow:0 4px 10px rgba(0,0,0,.45);transition:opacity .35s,transform .35s}
+.env.play .efl{transform:rotateX(180deg);z-index:0}
+.env.play .es{opacity:0;transform:scale(.5)}
+.env.play .el{transform:translateY(-70%)}
+@media(prefers-reduced-motion:reduce){#fx *,.env *{transition-duration:.01s!important;transition-delay:0s!important}}
 </style>
 </head>
 <body>
@@ -132,6 +171,8 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
   <input id="occasion" class="hide" maxlength="30" placeholder="اكتب المناسبة، مثال: خطوبتهما">
   <label for="theme">شكل الدعوة</label>
   <select id="theme"><option value="">بهجة (الألوان الحالية)</option><option value="gold">ذهبي كلاسيك (كحلي وذهبي)</option><option value="emerald">زمردي (أخضر وذهبي)</option></select>
+  <label for="opening">الافتتاحية (حركة فتح الدعوة)</label>
+  <select id="opening"><option value="">القلب (الحالية)</option><option value="envelope">ظرف بختم شمع</option><option value="curtain">ستارة مخمل</option><option value="doors">باب ذهبي مزدوج</option><option value="marble">رخام بخط ذهبي</option></select>
   <label for="music">الموسيقى</label>
   <select id="music"></select>
   <label for="whenbtn">التاريخ والساعة</label><input id="when" type="hidden"><button type="button" id="whenbtn" class="field">اختار التاريخ والساعة</button>
@@ -184,9 +225,11 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
     <p id="summary"></p>
     <p style="margin-top:18px;font-size:14px">لو حبيت تعدّل ردك أو تلغيه، افتح لينك الدعوة مرة تانية<br>واكتب نفس رقم الموبايل</p>
   </div>
+  <div id="fx" class="hide" aria-hidden="true"></div>
   <div id="cover">
     <img class="logo" src="001.png" alt="شعار الفندق" onerror="this.classList.add('hide')">
     <div class="seal">♥</div>
+    <div id="envbox" class="env hide" aria-hidden="true"><div class="eb"></div><div class="el">❁</div><div class="ef"></div><div class="efl"></div><div class="es">♥</div></div>
     <p>دعوة خاصة من</p>
     <p class="names" data-f="names"></p>
     <button id="open">افتح الدعوة</button>
@@ -230,12 +273,12 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='1.9'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='2.1'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
-const keys=['groom','bride','when','hall','occasion','theme','music','program','notes'];
+const keys=['groom','bride','when','hall','occasion','theme','opening','music','program','notes'];
 const THEMES=['gold','emerald'];
 const PRESETS=['زفافهما','خطوبتهما','عقد قرانهما','حنتهما'];
 // قايمة الموسيقى: ضيف أغنية بإنك ترفع ملف mp3 في فولدر music جنب index.html وتكتب سطر هنا
@@ -244,6 +287,18 @@ const PRESETS=['زفافهما','خطوبتهما','عقد قرانهما','حن
 const MUSIC=[
   {id:'soft',name:'لحن هادئ (مدمج)'},
   {id:'m001',name:'موسيقى الدعوة',file:'Music/001.mp3'},
+  {id:'m002',name:'Beloved',file:'Music/Beloved.mp3'},
+  {id:'m003',name:'Loving',file:'Music/Loving.mp3'},
+  {id:'m004',name:'Paris Chanson',file:'Music/Paris Chanson.mp3'},
+  {id:'m005',name:'Silhouette',file:'Music/Silhouette..mp3'},
+  {id:'m006',name:'Sky Clearing',file:'Music/Sky Clearing.mp3'},
+  {id:'m007',name:'Sounds of Nature',file:'Music/Sounds of Nature.mp3'},
+  {id:'m008',name:'Wedding (Atlas Audio) 1',file:'Music/atlasaudio-wedding.mp3'},
+  {id:'m009',name:'Wedding (Atlas Audio) 2',file:'Music/atlasaudio-wedding2.mp3'},
+  {id:'m010',name:'Beautiful Sunrise',file:'Music/beautiful-sunrise.mp3'},
+  {id:'m011',name:'Lovely Date',file:'Music/lovely-date.mp3'},
+  {id:'m012',name:'Wedding 3 (Nastelbom)',file:'Music/nastelbom-wedding3.mp3'},
+  {id:'m013',name:'Someday (Jonny)',file:'Music/someday-jonny.mp3'},
 ];
 const PLACE='فندق ريستا بورسعيد'; // المكان ثابت
 const MAP_URL='https://maps.app.goo.gl/32giJ7AC8a6haas16';
@@ -307,7 +362,7 @@ const read=()=>({...Object.fromEntries(keys.map(k=>[k,$(k).value.trim()])),place
 const valid=o=>o.groom&&o.bride&&!isNaN(new Date(o.when));
 
 function show(o,isPreview){
-  data=o; preview=isPreview; stopMusic(); document.documentElement.dataset.theme=THEMES.includes(o.theme)?o.theme:'';
+  data=o; preview=isPreview; stopMusic(); setupOpening(o); document.documentElement.dataset.theme=THEMES.includes(o.theme)?o.theme:'';
   document.querySelectorAll('[data-f=names]').forEach(e=>e.textContent=o.groom+' و '+o.bride);
   const oc=(o.occasion||'').trim(); document.querySelector('[data-f=occasion]').textContent=oc; $('occline').classList.toggle('hide',!oc); $('ctitle').classList.toggle('hide',!oc);
   const w=new Date(o.when);
@@ -478,7 +533,30 @@ $('addcal').onclick=()=>{
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'})); a.download='wedding-invitation.ics';
   document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 };
-$('open').onclick=()=>{$('cover').classList.add('open');startMusic()};
+// ===== افتتاحيات الدعوة =====
+const OPENINGS=['envelope','curtain','doors','marble'], OPEN_MS={envelope:2100,curtain:1700,doors:1800,marble:2100};
+const FX={
+  curtain:'<div class="fp l"></div><div class="fp r"></div><div class="rod"></div>',
+  doors:'<div class="fp l"><i></i></div><div class="fp r"><i></i></div>',
+  marble:'<div class="fp l"></div><div class="fp r"></div><div class="fl"></div>'
+};
+let openTimer=0;
+function setupOpening(o){
+  clearTimeout(openTimer);
+  const op=OPENINGS.includes(o.opening)?o.opening:'', c=$('cover'), fx=$('fx');
+  c.classList.remove('playing','open'); $('open').disabled=false;
+  if(op)c.dataset.op=op; else delete c.dataset.op;
+  $('envbox').classList.remove('play'); $('envbox').classList.toggle('hide',op!=='envelope');
+  fx.classList.remove('play'); fx.innerHTML=FX[op]||''; fx.dataset.s=op; fx.classList.toggle('hide',!FX[op]);
+}
+function playOpen(){
+  const op=$('cover').dataset.op;
+  if(!op){$('cover').classList.add('open');return}
+  $('open').disabled=true; $('cover').classList.add('playing');
+  $('fx').classList.add('play'); $('envbox').classList.add('play');
+  openTimer=setTimeout(()=>{$('cover').classList.add('open');$('fx').classList.add('hide')},OPEN_MS[op]);
+}
+$('open').onclick=()=>{startMusic();playOpen()};
 $('yes').onclick=()=>rsvp(true);
 $('no').onclick=()=>rsvp(false);
 $('back').onclick=()=>{clearInterval(timer);$('invite').classList.add('hide');view('builder')};
@@ -506,7 +584,7 @@ function startMusic(){
   stopMusic();
   const m=MUSIC.find(x=>x.id===data.music); if(!m)return;
   try{
-    if(m.file){audio=new Audio(m.file);audio.loop=true;audio.volume=.6;audio.play().catch(()=>{})}
+    if(m.file){audio=new Audio(encodeURI(m.file));audio.loop=true;audio.volume=.6;audio.play().catch(()=>{})}
     else synth=synthStart();
   }catch(e){}
   muted=false; $('mtoggle').textContent='🔊'; $('mtoggle').classList.remove('hide');
