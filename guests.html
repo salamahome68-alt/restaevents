@@ -48,6 +48,11 @@ button.alt{background:#fff;color:var(--rose);box-shadow:none}
 .stats.sides div:first-child{background:#fff;color:var(--plum)}
 .stats.sides div:first-child b{color:var(--rose)}
 #ver{text-align:center;font-size:11px;color:var(--plum);opacity:.65;padding:8px 0 20px}
+.tabs{display:flex;gap:6px;margin:12px 0}
+.tabs button{flex:1;margin:0;padding:8px 4px;font-size:14px;min-height:44px;background:#fff;color:var(--rose);box-shadow:none;border:1px solid #e6d3dc}
+.tabs button.on{background:var(--grad);color:#fff}
+#flabel{display:none}
+@media print{.tabs{display:none}#flabel.show{display:block}}
 </style>
 </head>
 <body>
@@ -64,6 +69,8 @@ button.alt{background:#fff;color:var(--rose);box-shadow:none}
     <div><b id="side_b">0</b>طرف العروسة (فرد)</div>
     <div id="sidenone" class="hide"><b id="side_n">0</b>بدون تحديد</div>
   </div>
+  <div class="tabs" id="tabs"><button data-s="">الكل</button><button data-s="g">طرف العريس</button><button data-s="b">طرف العروسة</button><button data-s="n" class="hide">بدون تحديد</button></div>
+  <p id="flabel" style="text-align:center;font-weight:700"></p>
   <p id="msg">جاري التحميل...</p>
   <ul id="list"></ul>
   <button id="refresh">تحديث</button>
@@ -72,7 +79,7 @@ button.alt{background:#fff;color:var(--rose);box-shadow:none}
 </div>
 <div id="ver"></div>
 <script>
-const VERSION='1.5'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='1.6'; // رقم الإصدار: غيّره مع كل تعديل
 // نفس اللينك اللي في index.html
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const $=id=>document.getElementById(id);
@@ -82,17 +89,14 @@ const title=(n,oc)=>$('title').textContent='حضور '+(oc?oc+': ':'')+n;
 if(q.get('n'))title(q.get('n'));
 else if(/^[a-f0-9]{12}$/.test(id))fetch(`${DB_URL}/wedding_invites/${id}.json`).then(r=>r.json()).then(o=>o&&o.groom&&title(o.groom+' و '+o.bride,(o.occasion||'').trim())).catch(()=>{});
 let allRows=[];
-async function load(){
-  if(!/^[a-f0-9]{12}$/.test(id)||!/^z[a-f0-9]{24}$/.test(key)){$('msg').textContent='اللينك مش سليم';return}
-  if(!DB_URL){$('msg').textContent='قاعدة البيانات لسه مش متوصلة';return}
-  try{
-    const r=await fetch(`${DB_URL}/wedding_rsvps/${id}.json?orderBy="$key"&endAt="${key}"`); if(!r.ok)throw 0;
-    const rows=Object.entries(await r.json()||{}).map(([phone,x])=>({...x,phone})).sort((a,b)=>b.at-a.at);
-    allRows=rows; const coming=rows.filter(x=>x.coming);
+let cur='', filtered=[];
+const TABN={'':'الكل',g:'طرف العريس',b:'طرف العروسة',n:'بدون تحديد'};
+function render(){
+  const all=allRows, rows=all.filter(x=>cur===''?true:cur==='n'?(x.side!=='g'&&x.side!=='b'):x.side===cur); filtered=rows; const coming=rows.filter(x=>x.coming);
     $('total').textContent=coming.reduce((s,x)=>s+(+x.count||0),0);
     $('yes').textContent=coming.length;
     $('no').textContent=rows.length-coming.length;
-    const sum=f=>coming.filter(f).reduce((s,x)=>s+(+x.count||0),0);
+    const ac=all.filter(x=>x.coming); const sum=f=>ac.filter(f).reduce((s,x)=>s+(+x.count||0),0);
     $('side_g').textContent=sum(x=>x.side==='g'); $('side_b').textContent=sum(x=>x.side==='b');
     const nn=sum(x=>x.side!=='g'&&x.side!=='b'); $('side_n').textContent=nn; $('sidenone').classList.toggle('hide',!nn);
     $('list').replaceChildren(...rows.map(x=>{
@@ -100,18 +104,31 @@ async function load(){
       a.textContent=x.name;
       const t=document.createElement('a'); t.href='tel:'+x.phone; t.textContent=x.phone; t.dir='ltr'; t.style.cssText='display:block;color:#C4A35A;font-size:14px'; a.append(t); const sd=SIDE[x.side]; if(sd||x.note){const m=document.createElement('small'); m.style.cssText='display:block;font-size:13px;color:#8A2150'; m.textContent=[sd,x.note].filter(Boolean).join(' - '); a.append(m)} b.textContent=x.coming?'جاي ('+x.count+')':'معتذر'; li.append(a,b); return li;
     }));
-    $('msg').textContent=rows.length?'':'لسه مفيش ردود';
+    $('msg').textContent=all.length?(rows.length?'':'مفيش ردود في التبويب ده'):'لسه مفيش ردود';
+  const cnt=f=>all.filter(f).filter(x=>x.coming).reduce((s,x)=>s+(+x.count||0),0);
+  const nOf={'':cnt(()=>true),g:cnt(x=>x.side==='g'),b:cnt(x=>x.side==='b'),n:cnt(x=>x.side!=='g'&&x.side!=='b')};
+  document.querySelectorAll('#tabs button').forEach(bt=>{const k=bt.dataset.s; bt.textContent=TABN[k]+' ('+nOf[k]+')'; bt.classList.toggle('on',k===cur); if(k==='n')bt.classList.toggle('hide',!nOf.n&&!all.some(x=>x.side!=='g'&&x.side!=='b'))});
+  const fl=$('flabel'); fl.textContent=cur?TABN[cur]:''; fl.classList.toggle('show',!!cur);
+}
+document.querySelectorAll('#tabs button').forEach(bt=>bt.onclick=()=>{cur=bt.dataset.s; render()});
+async function load(){
+  if(!/^[a-f0-9]{12}$/.test(id)||!/^z[a-f0-9]{24}$/.test(key)){$('msg').textContent='اللينك مش سليم';return}
+  if(!DB_URL){$('msg').textContent='قاعدة البيانات لسه مش متوصلة';return}
+  try{
+    const r=await fetch(`${DB_URL}/wedding_rsvps/${id}.json?orderBy="$key"&endAt="${key}"`); if(!r.ok)throw 0;
+    const rows=Object.entries(await r.json()||{}).map(([phone,x])=>({...x,phone})).sort((a,b)=>b.at-a.at);
+    allRows=rows; render();
   }catch(e){$('msg').textContent='مقدرناش نحمل البيانات، جرب تحديث'}
 }
 // حماية من الصيغ: أي خلية تبدأ برمز معادلة تتحول لنص
 const cell=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 $('csv').onclick=()=>{
-  if(!allRows.length){$('msg').textContent='مفيش ردود للتحميل';return}
+  if(!filtered.length){$('msg').textContent='مفيش ردود للتحميل';return}
   const fmt=t=>t?new Date(t).toLocaleString('ar-EG'):'';
   const lines=[['الاسم','الموبايل','الحالة','عدد الحضور','وقت الرد','الطرف','ملاحظة'].map(cell).join(',')];
-  allRows.forEach(x=>lines.push([cell(x.name),'="'+x.phone+'"',cell(x.coming?'جاي':'معتذر'),x.coming?x.count:0,cell(fmt(x.at)),cell(SIDE[x.side]||''),cell(x.note||'')].join(',')));
+  filtered.forEach(x=>lines.push([cell(x.name),'="'+x.phone+'"',cell(x.coming?'جاي':'معتذر'),x.coming?x.count:0,cell(fmt(x.at)),cell(SIDE[x.side]||''),cell(x.note||'')].join(',')));
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  a.download='guests-'+id+'.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  a.download='guests-'+id+(cur?'-'+({g:'groom',b:'bride',n:'other'}[cur]):'')+'.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 };
 $('print').onclick=()=>print();
 $('refresh').onclick=load; load(); setInterval(load,30000);
