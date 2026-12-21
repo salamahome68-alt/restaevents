@@ -178,8 +178,12 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
   <button id="openlist" class="icon" aria-label="سجل الأفراح"><span>📋</span>سجل الأفراح</button>
   <h1>إنشاء دعوة</h1>
   <div id="editing" class="item hide"><span id="ename"></span><button id="fresh" class="alt">فرح جديد</button></div>
-  <label for="groom">اسم العريس</label><input id="groom" maxlength="30">
-  <label for="bride">اسم العروسة</label><input id="bride" maxlength="30">
+  <label for="mode">نوع الدعوة</label>
+  <select id="mode"><option value="">طرفين (فرح، خطوبة، كتب كتاب)</option><option value="one">طرف واحد (عيد ميلاد، عقيقة، تخرج...)</option></select>
+  <label for="groom" id="glabel">اسم العريس</label><input id="groom" maxlength="30">
+  <label for="bride" id="blabel">اسم العروسة</label><input id="bride" maxlength="30">
+  <label for="honor" id="hlabel" class="hide">صيغة الدعوة</label>
+  <select id="honor" class="hide"><option value="">يتشرّف (شخص واحد)</option><option value="f">تتشرّف (صاحبة الدعوة)</option><option value="two">يتشرّفان (أب وأم مثلًا)</option></select>
   <label for="occsel">المناسبة</label>
   <select id="occsel"><option value="">بدون ذكر مناسبة</option><option>زفافهما</option><option>خطوبتهما</option><option>عقد قرانهما</option><option>حنتهما</option><option value="__other">مناسبة تانية...</option></select>
   <input id="occasion" class="hide" maxlength="30" placeholder="اكتب المناسبة، مثال: خطوبتهما">
@@ -252,7 +256,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
   <button type="button" id="more"><span aria-hidden="true">👇</span> أكد حضورك من تحت<small>الدعوة لسه فيها بيانات محتاجة تتملى</small></button>
   <div class="wrap">
     <div class="card">
-      <p>يتشرّفان</p>
+      <p id="verb">يتشرّفان</p>
       <p class="names" data-f="names"></p>
       <p id="occline" class="hide">بدعوتكم لحضور حفل <span data-f="occasion"></span></p>
       <p data-f="date" style="color:var(--gold);margin-top:12px"></p>
@@ -275,7 +279,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
       <label for="gname">اسمك</label><input id="gname" maxlength="40">
       <label for="gnum">عدد الحضور</label>
       <input id="gnum" type="text" inputmode="numeric" maxlength="3" placeholder="اكتب العدد">
-      <label for="gside">أنت من طرف مين؟</label>
+      <label for="gside" id="slabel">أنت من طرف مين؟</label>
       <select id="gside"><option value="">اختار</option><option value="g">طرف العريس</option><option value="b">طرف العروسة</option></select>
       <label for="gnote">ملاحظة (اختياري)</label>
       <input id="gnote" maxlength="120" placeholder="مثال: معايا طفل">
@@ -289,12 +293,13 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='2.6'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='2.7'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
-const keys=['groom','bride','when','hall','occasion','theme','opening','music','program','notes'];
+const keys=['groom','bride','when','hall','occasion','theme','opening','music','program','notes','mode','honor'];
+const names=o=>[o.groom,o.bride].filter(Boolean).join(' و ');
 const THEMES=['gold','emerald'];
 const PRESETS=['زفافهما','خطوبتهما','عقد قرانهما','حنتهما'];
 // قايمة الموسيقى: ضيف أغنية بإنك ترفع ملف mp3 في فولدر music جنب index.html وتكتب سطر هنا
@@ -374,12 +379,14 @@ $('pok').onclick=()=>{
 paintWhen();
 const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-const read=()=>({...Object.fromEntries(keys.map(k=>[k,$(k).value.trim()])),place:PLACE});
-const valid=o=>o.groom&&o.bride&&!isNaN(new Date(o.when));
+const read=()=>({...Object.fromEntries(keys.map(k=>[k,$(k).value.trim()])),place:PLACE,...($('mode').value==='one'?{bride:''}:{})});
+const valid=o=>o.groom&&(o.mode==='one'||o.bride)&&!isNaN(new Date(o.when));
 
 function show(o,isPreview){
   data=o; preview=isPreview; stopMusic(); setupOpening(o); document.documentElement.dataset.theme=THEMES.includes(o.theme)?o.theme:'';
-  document.querySelectorAll('[data-f=names]').forEach(e=>e.textContent=o.groom+' و '+o.bride);
+  document.querySelectorAll('[data-f=names]').forEach(e=>e.textContent=names(o));
+  const one=o.mode==='one'; $('verb').textContent=!one||o.honor==='two'?'يتشرّفان':o.honor==='f'?'تتشرّف':'يتشرّف';
+  $('slabel').classList.toggle('hide',one); $('gside').classList.toggle('hide',one);
   const oc=(o.occasion||'').trim(); document.querySelector('[data-f=occasion]').textContent=oc; $('occline').classList.toggle('hide',!oc); $('ctitle').classList.toggle('hide',!oc);
   const w=new Date(o.when);
   document.querySelector('[data-f=date]').textContent=w.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' - '+w.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
@@ -434,12 +441,12 @@ async function rsvp(coming){
   if(!p){$('thanks').textContent='اكتب رقم موبايل صحيح';return}
   if(!name){$('thanks').textContent='اكتب اسمك';return}
   if(coming&&!(Number.isInteger(num)&&num>=1&&num<=999)){$('thanks').textContent='اكتب عدد الحضور';return}
-  if(coming&&!$('gside').value){$('thanks').textContent='اختار طرف العريس أو العروسة';return}
+  if(coming&&data.mode!=='one'&&!$('gside').value){$('thanks').textContent='اختار طرف العريس أو العروسة';return}
   if(preview){$('thanks').textContent='دي معاينة، الرد مش هيتسجل';return}
   if(!DB_URL||!data.id){$('thanks').textContent='التسجيل لسه مش متفعل';return}
   $('yes').disabled=$('no').disabled=true; $('thanks').textContent='جاري التسجيل...';
   try{
-    const r=await fetch(rsvpUrl(p),{method:'PUT',body:JSON.stringify({name,count:coming?num:0,coming,side:$('gside').value,note:$('gnote').value.trim(),at:{'.sv':'timestamp'}})});
+    const r=await fetch(rsvpUrl(p),{method:'PUT',body:JSON.stringify({name,count:coming?num:0,coming,side:data.mode==='one'?'':$('gside').value,note:$('gnote').value.trim(),at:{'.sv':'timestamp'}})});
     if(!r.ok)throw 0;
     try{localStorage.setItem('rsvp_phone_'+data.id,p)}catch(e){}
     loaded=p; $('thanks').textContent='';
@@ -483,7 +490,17 @@ function syncOcc(){
   const v=$('occasion').value.trim();
   $('occsel').value=!v?'':PRESETS.includes(v)?v:'__other';
   $('occasion').classList.toggle('hide',$('occsel').value!=='__other');
+  syncMode();
 }
+function syncMode(){
+  const one=$('mode').value==='one';
+  $('glabel').textContent=one?'صاحب الدعوة (مثال: محمد ورنا)':'اسم العريس';
+  ['bride','blabel','occsel'].forEach(k=>$(k).classList.toggle('hide',one));
+  ['honor','hlabel'].forEach(k=>$(k).classList.toggle('hide',!one));
+  if(one)$('occasion').classList.remove('hide');
+  $('occasion').placeholder=one?'اكتب المناسبة، مثال: عيد ميلاد ياسين':'اكتب المناسبة، مثال: خطوبتهما';
+}
+$('mode').onchange=()=>{$('occasion').value='';syncOcc()};
 $('occsel').onchange=()=>{
   const v=$('occsel').value;
   if(v==='__other'){$('occasion').value='';$('occasion').classList.remove('hide');$('occasion').focus()}
@@ -505,7 +522,7 @@ async function showLinks(){
   }
   $('link').value=base()+'#i='+eventId;
   $('olink').value=new URL('guests.html',base()).href+'#e='+eventId+'&k='+k;
-  $('links').classList.remove('hide'); $('ename').textContent='بتعدّل فرح: '+eventFor.split('|').join(' و '); $('editing').classList.remove('hide');
+  $('links').classList.remove('hide'); $('ename').textContent='بتعدّل دعوة: '+eventFor.split('|').filter(Boolean).join(' و '); $('editing').classList.remove('hide');
 }
 const getInvite=async id=>{const r=await fetch(`${DB_URL}/wedding_invites/${id}.json`);if(!r.ok)throw 0;return r.json()};
 async function loadInvite(id){
@@ -543,9 +560,9 @@ $('addcal').onclick=()=>{
   const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Resta//Invitation//AR','BEGIN:VEVENT',
     'UID:'+(data.id||newId())+'@resta-invite','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),
     'DTSTART:'+f(st),'DTEND:'+f(en),
-    'SUMMARY:'+esc((oc?oc+' ':'فرح ')+data.groom+' و '+data.bride),
+    'SUMMARY:'+esc((oc||'دعوة')+' '+names(data)),
     'LOCATION:'+esc([data.hall,data.place].filter(Boolean).join('، ')),'DESCRIPTION:'+esc(MAP_URL),
-    'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:فرح بكرة','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:المناسبة بكرة','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'})); a.download='wedding-invitation.ics';
   document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 };
@@ -646,14 +663,14 @@ async function copyText(text){
 }
 function renderList(){
   const q=$('search').value.trim();
-  const rows=weddings.filter(o=>(o.groom+' و '+o.bride).includes(q));
+  const rows=weddings.filter(o=>names(o).includes(q));
   $('lstatus').textContent=rows.length?'':(q?'مفيش نتيجة':'لسه مفيش أفراح');
   $('list').replaceChildren(...rows.map(o=>{
     const el=document.createElement('details'); el.className='item'; el.open=o.id===openId; el.ontoggle=()=>{if(el.open)openId=o.id;else if(openId===o.id)openId=null};
     const make=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
     const date=new Date(o.when);
     const head=make(el,'summary','');
-    make(head,'b',o.groom+' و '+o.bride);
+    make(head,'b',names(o));
     make(head,'span',date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(past(o)?' (انتهى)':''));
     make(el,'p','الساعة: '+date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}));
     if(o.hall)make(el,'p','القاعة: '+o.hall);
@@ -663,9 +680,9 @@ function renderList(){
     const qa=make(el,'div',''); qa.className='qa';
     const q1=make(qa,'button','👁 معاينة الدعوة'); q1.className='alt'; q1.onclick=()=>{location.hash='p='+o.id};
     if(ownerUrl){const q2=make(qa,'button','📊 صفحة صاحب المناسبة'); q2.className='alt'; q2.onclick=()=>{location.href=ownerUrl}}
-    const names=o.groom+' و '+o.bride, oc=(o.occasion||'').trim();
-    const guestMsg=url=>`يتشرف ${names} بدعوتكم${oc?' لحضور '+oc:''}\nالموعد: ${date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} - ${date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}\nالمكان: ${[o.hall,o.place].filter(Boolean).join('، ')}\n\nافتح الدعوة وأكد حضورك من هنا:\n${url}`;
-    const ownerMsg=url=>`لينك متابعة ردود المعازيم على دعوة ${names}:\n${url}`;
+    const who=names(o), oc=(o.occasion||'').trim();
+    const guestMsg=url=>`${o.mode==='one'&&o.honor==='f'?'تتشرف':'يتشرف'} ${who} بدعوتكم${oc?' لحضور '+oc:''}\nالموعد: ${date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} - ${date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}\nالمكان: ${[o.hall,o.place].filter(Boolean).join('، ')}\n\nافتح الدعوة وأكد حضورك من هنا:\n${url}`;
+    const ownerMsg=url=>`لينك متابعة ردود المعازيم على دعوة ${who}:\n${url}`;
     const wa=text=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
     const links=[['لينك المعازيم',base()+'#i='+o.id,guestMsg]];
     if(ownerUrl)links.push(['لينك صاحب المناسبة',ownerUrl,ownerMsg]);
@@ -679,7 +696,7 @@ function renderList(){
     btn('تعديل',async()=>{clearHash();view('builder');await loadInvite(o.id);scrollTo(0,0)});
     const del=make(el,'button','حذف الفرح'); del.className='alt danger';
     del.onclick=async()=>{
-      if(!confirm('متأكد إنك عايز تمسح فرح '+o.groom+' و '+o.bride+'؟\nهيتمسح معاه لينك الدعوة وكل ردود المعازيم، ومينفعش يتسترجع'))return;
+      if(!confirm('متأكد إنك عايز تمسح دعوة '+names(o)+'؟\nهيتمسح معاه لينك الدعوة وكل ردود المعازيم، ومينفعش يتسترجع'))return;
       del.disabled=true; $('lstatus').textContent='جاري الحذف...';
       try{
         await fresh();
