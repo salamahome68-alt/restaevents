@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#FFF8F0">
-<title>دعوة فرح</title>
+<title>دعوة خاصة</title>
+<meta property="og:title" content="دعوة خاصة">
 <link rel="icon" type="image/png" href="001.png">
 <link rel="apple-touch-icon" href="001.png">
 <style>
@@ -288,7 +289,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='2.4'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='2.6'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
@@ -661,13 +662,13 @@ function renderList(){
     const ownerUrl=secrets[o.id]?new URL('guests.html',base()).href+'#e='+o.id+'&k='+secrets[o.id]:'';
     const qa=make(el,'div',''); qa.className='qa';
     const q1=make(qa,'button','👁 معاينة الدعوة'); q1.className='alt'; q1.onclick=()=>{location.hash='p='+o.id};
-    if(ownerUrl){const q2=make(qa,'button','📊 صفحة صاحب الفرح'); q2.className='alt'; q2.onclick=()=>{location.href=ownerUrl}}
+    if(ownerUrl){const q2=make(qa,'button','📊 صفحة صاحب المناسبة'); q2.className='alt'; q2.onclick=()=>{location.href=ownerUrl}}
     const names=o.groom+' و '+o.bride, oc=(o.occasion||'').trim();
     const guestMsg=url=>`يتشرف ${names} بدعوتكم${oc?' لحضور '+oc:''}\nالموعد: ${date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} - ${date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}\nالمكان: ${[o.hall,o.place].filter(Boolean).join('، ')}\n\nافتح الدعوة وأكد حضورك من هنا:\n${url}`;
-    const ownerMsg=url=>`لينك متابعة ردود المعازيم لفرح ${names}:\n${url}`;
+    const ownerMsg=url=>`لينك متابعة ردود المعازيم على دعوة ${names}:\n${url}`;
     const wa=text=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
     const links=[['لينك المعازيم',base()+'#i='+o.id,guestMsg]];
-    if(ownerUrl)links.push(['لينك صاحب الفرح',ownerUrl,ownerMsg]);
+    if(ownerUrl)links.push(['لينك صاحب المناسبة',ownerUrl,ownerMsg]);
     links.forEach(([name,url,msg])=>{
       const a=make(el,'a','🔗'); a.className='open-link'; a.href=url; a.target='_blank'; a.rel='noopener';
       a.title='فتح '+name; a.setAttribute('aria-label','فتح '+name+' في صفحة جديدة');
