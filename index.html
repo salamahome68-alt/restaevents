@@ -197,6 +197,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
   <p id="msg" style="text-align:center;margin-top:10px;font-size:14px"></p>
   <div id="links" class="hide">
     <label for="link">لينك الدعوة (للمعازيم)</label><input id="link" dir="ltr" readonly><button class="alt" data-copy="link">نسخ لينك الدعوة</button>
+    <button class="alt" id="wa">💬 ابعت الدعوة على واتساب</button>
     <label for="elink">لينك تعديل الدعوة (احتفظ بيه، بيه بس تقدر تعدّل)</label><input id="elink" dir="ltr" readonly><button class="alt" data-copy="elink">نسخ لينك التعديل</button>
     <label for="olink">لينك متابعة ردود المعازيم (ليك إنت)</label><input id="olink" dir="ltr" readonly><button class="alt" data-copy="olink">نسخ لينك المتابعة</button>
     <a class="btn alt" id="oopen" href="guests.html" target="_blank" rel="noopener">📊 افتح صفحة المتابعة</a>
@@ -279,7 +280,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='3.1'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='3.2'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const $=id=>document.getElementById(id);
@@ -507,6 +508,11 @@ $('copy').onclick=async()=>{
     eventId=id; eventEk=ek; eventFor=who; showLinks(); $('msg').textContent='اتحفظت. انسخ لينك الدعوة للمعازيم، واحتفظ بلينك التعديل';
   }catch(e){$('msg').textContent='الحفظ ماتمش، جرب تاني'}
   finally{$('copy').disabled=false}
+};
+$('wa').onclick=()=>{
+  const o=read(), w=new Date(o.when), who=names(o), oc=(o.occasion||'').trim();
+  const msg=`${o.mode==='one'&&o.honor==='f'?'تتشرف':'يتشرف'} ${who} بدعوتكم${oc?' لحضور '+oc:''}\nالموعد: ${w.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} - ${w.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}\nالمكان: ${[o.hall,o.place].filter(Boolean).join('، ')}\n\nافتح الدعوة وأكد حضورك من هنا:\n${$('link').value}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
 };
 $('del').onclick=async()=>{
   if(!eventId||!confirm('متأكد إنك عايز تمسح الدعوة؟\nهيتمسح معاها لينك الدعوة وكل ردود المعازيم، ومينفعش يتسترجع'))return;
