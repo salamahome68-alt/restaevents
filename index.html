@@ -81,7 +81,8 @@ details[open] summary{border-bottom:1px solid var(--gold2);padding-bottom:8px;ma
 #pok,#pcancel{margin-top:6px}
 #editing{margin:0 0 8px;color:var(--rose)}
 .logo{display:block;max-width:190px;max-height:110px;width:auto;height:auto;object-fit:contain;margin:0 auto 14px}
-.item button.danger{color:#C0173B;border-color:#E9A3B3}
+.btn.alt{margin-top:12px}
+button.danger,.item button.danger{color:#C0173B;border-color:#E9A3B3}
 #ver{text-align:center;font-size:11px;color:var(--plum);opacity:.65;padding:8px 0 20px}
 #invite:not(.hide)~#ver{display:none}
 #mtoggle{position:fixed;top:calc(26px + env(safe-area-inset-top));left:12px;width:44px;height:44px;min-height:44px;margin:0;padding:0;border-radius:50%;z-index:25;font-size:20px;background:#fff;color:var(--rose);box-shadow:0 6px 14px -6px rgba(0,0,0,.4)}
@@ -166,16 +167,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 </style>
 </head>
 <body>
-<div class="wrap hide" id="login">
-  <h1>دخول الموظفين</h1>
-  <label for="email">الإيميل</label><input id="email" type="email" dir="ltr" autocomplete="username">
-  <label for="pass">كلمة السر</label><input id="pass" type="password" dir="ltr" autocomplete="current-password">
-  <button id="signin">دخول</button>
-  <p id="lmsg" style="text-align:center;margin-top:10px"></p>
-</div>
-
-<div class="wrap hide" id="builder">
-  <button id="openlist" class="icon" aria-label="سجل الأفراح"><span>📋</span>سجل الأفراح</button>
+<div class="wrap" id="builder">
   <h1>إنشاء دعوة</h1>
   <div id="editing" class="item hide"><span id="ename"></span><button id="fresh" class="alt">فرح جديد</button></div>
   <label for="mode">نوع الدعوة</label>
@@ -194,7 +186,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
   <label for="music">الموسيقى</label>
   <select id="music"></select>
   <label for="whenbtn">التاريخ والساعة</label><input id="when" type="hidden"><button type="button" id="whenbtn" class="field">اختار التاريخ والساعة</button>
-  <label for="hall">القاعة</label><input id="hall" maxlength="50">
+  <label for="hall">القاعة</label><select id="hall"><option value="">اختار القاعة</option><option>قاعة اليخت</option><option>حمام السباحة</option><option>القاعة الإيطالية</option></select>
   <label for="program">برنامج السهرة (اختياري، سطر لكل فقرة)</label>
   <textarea id="program" rows="4" maxlength="600" placeholder="٨:٠٠ دخول المعازيم&#10;٩:٠٠ دخول العروسين"></textarea>
   <label for="notes">ملاحظات للمعازيم (اختياري)</label>
@@ -202,20 +194,14 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
   <label for="place" class="hide">المكان</label><input id="place" class="hide" maxlength="80" value="فندق ريستا بورسعيد" readonly>
   <button id="preview">معاينة الدعوة</button>
   <button id="copy" class="alt">حفظ الدعوة وإنشاء اللينكات</button>
-  <button id="logout" class="alt">خروج</button>
   <p id="msg" style="text-align:center;margin-top:10px;font-size:14px"></p>
   <div id="links" class="hide">
     <label for="link">لينك الدعوة (للمعازيم)</label><input id="link" dir="ltr" readonly><button class="alt" data-copy="link">نسخ لينك الدعوة</button>
-    <label for="olink">لينك متابعة الحضور (لصاحب الفرح بس)</label><input id="olink" dir="ltr" readonly><button class="alt" data-copy="olink">نسخ لينك المتابعة</button>
+    <label for="elink">لينك تعديل الدعوة (احتفظ بيه، بيه بس تقدر تعدّل)</label><input id="elink" dir="ltr" readonly><button class="alt" data-copy="elink">نسخ لينك التعديل</button>
+    <label for="olink">لينك متابعة ردود المعازيم (ليك إنت)</label><input id="olink" dir="ltr" readonly><button class="alt" data-copy="olink">نسخ لينك المتابعة</button>
+    <a class="btn alt" id="oopen" href="guests.html" target="_blank" rel="noopener">📊 افتح صفحة المتابعة</a>
+    <button id="del" class="alt danger">حذف الدعوة نهائيًا</button>
   </div>
-</div>
-
-<div class="wrap hide" id="archive">
-  <button id="closelist" class="alt">→ رجوع</button>
-  <h1 style="margin-top:14px">سجل الأفراح</h1>
-  <label for="search">بحث بالاسم</label><input id="search" type="search">
-  <p id="lstatus" style="text-align:center;margin-top:10px;font-size:14px"></p>
-  <div id="list"></div>
 </div>
 
 <div id="picker" class="hide" role="dialog" aria-label="اختيار التاريخ والساعة">
@@ -293,10 +279,9 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='2.8'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='3.1'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
-const API_KEY="AIzaSyBKcYA2mdFQ1Y2lGAtxJ2HfA5ZQsk4Xm_8"; // مفتاح عام، الحماية في الـ Rules
 const $=id=>document.getElementById(id);
 const keys=['groom','bride','when','hall','occasion','theme','opening','music','program','notes','mode','honor'];
 const names=o=>[o.groom,o.bride].filter(Boolean).join(' و ');
@@ -325,7 +310,7 @@ const PLACE='فندق ريستا بورسعيد'; // المكان ثابت
 const MAP_URL='https://maps.app.goo.gl/32giJ7AC8a6haas16';
 let data, timer, preview;
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
-let eventId, eventFor;
+let eventId, eventFor, eventEk;
 const base=()=>location.href.split('#')[0];
 const past=o=>new Date(o.when)<Date.now();
 // ===== التقويم =====
@@ -398,7 +383,7 @@ function show(o,isPreview){
   $('maplink').href=MAP_URL;
   view(''); $('invite').classList.remove('hide');
   $('cover').classList.remove('open'); $('thanks').textContent=''; restore(!isPreview&&o.id); $('done').classList.add('hide');
-  $('pback').classList.toggle('hide',!isPreview); $('back').classList.toggle('hide',!isPreview); $('back').textContent=location.hash.startsWith('#p=')?'رجوع للسجل':'رجوع للتعديل';
+  $('pback').classList.toggle('hide',!isPreview); $('back').classList.toggle('hide',!isPreview); $('back').textContent=location.hash.startsWith('#p=')?'رجوع للإدارة':'رجوع للتعديل';
   clearInterval(timer); tick(); timer=setInterval(tick,1000); scrollTo(0,0);
 }
 function tick(){
@@ -458,34 +443,13 @@ async function rsvp(coming){
 }
 $('preview').onclick=()=>{const o=read(); valid(o)&&!past(o)?show(o,true):$('msg').textContent='اكتب الأسماء وميعاد لسه ما فاتش'};
 const view=id=>{if(id){delete document.documentElement.dataset.theme;stopMusic()}
-  ['login','builder','archive'].forEach(v=>$(v).classList.toggle('hide',v!==id));if(id==='archive')loadList()};
-let token=null,rtoken=null,texp=0; try{token=localStorage.getItem('staff_token');rtoken=localStorage.getItem('staff_refresh');texp=+localStorage.getItem('staff_exp')||0}catch(e){}
-function setToken(t,r,sec){token=t;rtoken=t?(r||rtoken):null;texp=t?Date.now()+(+sec||3600)*1000:0;try{if(t){localStorage.setItem('staff_token',t);localStorage.setItem('staff_refresh',rtoken||'');localStorage.setItem('staff_exp',texp)}else['staff_token','staff_refresh','staff_exp'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
-// تجديد التوكن تلقائي (بيفضل مسجل دخول لحد ما تدوس خروج)
-let rp=null;
-function fresh(){
-  if(!token||!rtoken||texp-Date.now()>120000)return Promise.resolve();
-  return rp||(rp=(async()=>{
-    try{
-      const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rtoken)});
-      if(r.ok){const d=await r.json();setToken(d.id_token,d.refresh_token,d.expires_in)}
-      else if(r.status===400){setToken(null);view('login')}
-    }catch(e){}finally{rp=null}
-  })());
-}
-$('signin').onclick=async()=>{
-  $('lmsg').textContent='جاري الدخول...';
-  try{
-    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value,returnSecureToken:true})});
-    if(!r.ok)throw 0;
-    const d=await r.json(); setToken(d.idToken,d.refreshToken,d.expiresIn); $('pass').value=''; $('lmsg').textContent=''; view('builder');
-  }catch(e){$('lmsg').textContent='الإيميل أو كلمة السر غلط، أو الاتصال ضعيف'}
-};
-$('pass').onkeydown=e=>{if(e.key==='Enter')$('signin').click()};
+  $('builder').classList.toggle('hide',id!=='builder')};
+// الدعوة بتتفتكر على الجهاز ده (نفس المتصفح بس)
+const remember=(id,ek)=>{try{localStorage.setItem('my_invite',JSON.stringify({id,ek}))}catch(e){}};
+const forget=()=>{try{localStorage.removeItem('my_invite')}catch(e){}};
+const recall=()=>{try{const x=JSON.parse(localStorage.getItem('my_invite')||'null');return x&&/^[a-f0-9]{12}$/.test(x.id)&&/^k[a-f0-9]{24}$/.test(x.ek)?x:null}catch(e){return null}};
 const clearHash=()=>history.replaceState(null,'',base());
-$('logout').onclick=()=>{setToken(null);clearHash();view('login')};
-$('openlist').onclick=()=>{location.hash='list'};
-$('closelist').onclick=()=>{clearHash();view('builder')};
+const newKey=()=>'k'+newId()+newId();
 function syncOcc(){
   const v=$('occasion').value.trim();
   $('occsel').value=!v?'':PRESETS.includes(v)?v:'__other';
@@ -507,47 +471,53 @@ $('occsel').onchange=()=>{
   else{$('occasion').value=v;$('occasion').classList.add('hide')}
 };
 function newInvite(){
-  eventId=eventFor=null; $('links').classList.add('hide'); $('editing').classList.add('hide'); $('msg').textContent='';
+  eventId=eventFor=eventEk=null; $('links').classList.add('hide'); $('editing').classList.add('hide'); $('msg').textContent='';
 }
 const clearForm=()=>{newInvite();keys.forEach(k=>$(k).value='');syncOcc();paintWhen();scrollTo(0,0)};
-$('fresh').onclick=clearForm;
-async function showLinks(){
-  await fresh();
-  const url=`${DB_URL}/wedding_secrets/${eventId}.json?auth=${encodeURIComponent(token)}`;
-  const r=await fetch(url); if(!r.ok)throw 0;
-  let k=await r.json();
-  if(!k){
-    k='z'+newId()+newId();
-    if(!(await fetch(url,{method:'PUT',body:JSON.stringify(k)})).ok)throw 0;
-  }
+$('fresh').onclick=()=>{clearForm();clearHash()};
+function showLinks(){
   $('link').value=base()+'#i='+eventId;
-  $('olink').value=new URL('guests.html',base()).href+'#e='+eventId+'&k='+k;
+  $('elink').value=base()+'#edit='+eventId+'&e='+eventEk;
+  $('olink').value=$('oopen').href=new URL('guests.html',base()).href+'#e='+eventId+'&k='+eventEk;
+  remember(eventId,eventEk);
+  history.replaceState(null,'','#edit='+eventId+'&e='+eventEk);
   $('links').classList.remove('hide'); $('ename').textContent='بتعدّل دعوة: '+eventFor.split('|').filter(Boolean).join(' و '); $('editing').classList.remove('hide');
 }
-const getInvite=async id=>{const r=await fetch(`${DB_URL}/wedding_invites/${id}.json`);if(!r.ok)throw 0;return r.json()};
-async function loadInvite(id){
+// محتوى الدعوة متاح للكل (للمعازيم)، ومفتاح التعديل مش بيتقرا من الخارج
+const getInvite=async id=>{const r=await fetch(`${DB_URL}/wedding_invites/${id}/b.json`);if(!r.ok)throw 0;return r.json()};
+async function loadInvite(id,ek){
   clearForm(); $('msg').textContent='جاري التحميل...';
   try{
-    const o=await getInvite(id); if(!o){$('msg').textContent='الدعوة مش موجودة';return}
-    keys.forEach(k=>$(k).value=o[k]||''); syncOcc(); paintWhen(); eventId=id; eventFor=[o.groom,o.bride].join('|'); await showLinks();
+    const o=await getInvite(id); if(!o){forget();clearHash();$('msg').textContent='الدعوة مش موجودة';return}
+    if(o.hall&&![...$('hall').options].some(x=>x.value===o.hall||x.text===o.hall))$('hall').add(new Option(o.hall)); keys.forEach(k=>$(k).value=o[k]||''); syncOcc(); paintWhen(); eventId=id; eventEk=ek; eventFor=[o.groom,o.bride].join('|'); showLinks();
     $('msg').textContent='عدّل البيانات ودوس حفظ، اللينك هيفضل زي ما هو';
-  }catch(e){$('msg').textContent='مقدرناش نحمل الدعوة، جرب تسجل دخول تاني'}
+  }catch(e){$('msg').textContent='مقدرناش نحمل الدعوة، جرب تاني'}
 }
 $('copy').onclick=async()=>{
   const o=read(); if(!valid(o)){$('msg').textContent='اكتب الأسماء والتاريخ';return}
   if(past(o)){$('msg').textContent='الميعاد ده فات، اختار ميعاد جديد';return}
   const who=[o.groom,o.bride].join('|');
   // تغيير الأسماء في دعوة محفوظة = تعديل لها لو المستخدم وافق، غير كده دعوة جديدة
-  const id=eventId&&(eventFor===who||confirm('الأسماء اتغيرت. دوس موافق لتعديل نفس الفرح، أو إلغاء لعمل فرح جديد'))?eventId:newId();
+  const same=eventId&&(eventFor===who||confirm('الأسماء اتغيرت. دوس موافق لتعديل نفس الفرح، أو إلغاء لعمل فرح جديد'));
+  const id=same?eventId:newId(), ek=same?eventEk:newKey();
   $('copy').disabled=true; $('msg').textContent='جاري الحفظ...';
   try{
-    await fresh();
-    const r=await fetch(`${DB_URL}/wedding_invites/${id}.json?auth=${encodeURIComponent(token)}`,{method:'PUT',body:JSON.stringify(o)});
-    if(r.status===401||r.status===403){setToken(null);view('login');$('lmsg').textContent='سجل دخول تاني، ولو اتكرر يبقى الحساب مش متضاف كموظف';$('msg').textContent='';return}
+    const r=await fetch(`${DB_URL}/wedding_invites/${id}.json`,{method:'PUT',body:JSON.stringify({ek,b:o})});
     if(!r.ok)throw 0;
-    eventId=id; eventFor=who; await showLinks(); $('msg').textContent='اتحفظت. احفظ اللينكين';
+    eventId=id; eventEk=ek; eventFor=who; showLinks(); $('msg').textContent='اتحفظت. انسخ لينك الدعوة للمعازيم، واحتفظ بلينك التعديل';
   }catch(e){$('msg').textContent='الحفظ ماتمش، جرب تاني'}
   finally{$('copy').disabled=false}
+};
+$('del').onclick=async()=>{
+  if(!eventId||!confirm('متأكد إنك عايز تمسح الدعوة؟\nهيتمسح معاها لينك الدعوة وكل ردود المعازيم، ومينفعش يتسترجع'))return;
+  const id=eventId, ek=eventEk, u=n=>`${DB_URL}/${n}/${id}.json`; $('del').disabled=true; $('msg').textContent='جاري الحذف...';
+  try{
+    let r=await fetch(u('wedding_del'),{method:'PUT',body:JSON.stringify(ek)}); if(!r.ok)throw 0;
+    for(const n of ['wedding_rsvps','wedding_invites']){r=await fetch(u(n),{method:'DELETE'}); if(!r.ok)throw 0}
+    fetch(u('wedding_del'),{method:'DELETE'}).catch(()=>{});
+    forget(); clearForm(); clearHash(); $('msg').textContent='الدعوة اتمسحت';
+  }catch(e){$('msg').textContent='الحذف ماتمش، جرب تاني'}
+  finally{$('del').disabled=false}
 };
 document.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=async()=>{
   const f=$(btn.dataset.copy);
@@ -602,7 +572,7 @@ if('IntersectionObserver' in window)new IntersectionObserver(([e])=>$('more').cl
 $('yes').onclick=()=>rsvp(true);
 $('no').onclick=()=>rsvp(false);
 $('pback').onclick=()=>$('back').onclick();
-$('back').onclick=()=>{if(location.hash.startsWith('#p=')){location.hash='list';return}clearInterval(timer);$('invite').classList.add('hide');view('builder')};
+$('back').onclick=()=>{if(location.hash.startsWith('#p=')){location.href='admin.html';return}clearInterval(timer);$('invite').classList.add('hide');view('builder')};
 // ===== الموسيقى =====
 $('music').replaceChildren(new Option('بدون موسيقى',''),...MUSIC.map(m=>new Option(m.name,m.id)));
 let audio=null, synth=null, muted=false;
@@ -647,88 +617,20 @@ addEventListener('visibilitychange',()=>{
   if(audio)document.hidden?audio.pause():audio.play().catch(()=>{});
   if(synth)document.hidden?synth.ctx.suspend():synth.ctx.resume();
 });
-let weddings=[], secrets={}, openId=null;
-async function loadList(){
-  $('lstatus').textContent='جاري تحميل السجل...';
-  try{
-    await fresh();
-    const get=async n=>{const r=await fetch(`${DB_URL}/${n}.json?auth=${encodeURIComponent(token)}`);if(!r.ok)throw 0;return (await r.json())||{}};
-    const [inv,sec]=await Promise.all([get('wedding_invites'),get('wedding_secrets')]);
-    secrets=sec;
-    // القادم أولًا بالأقرب، وبعده اللي فات
-    weddings=Object.entries(inv).map(([id,o])=>({...o,id,t:+new Date(o.when)}))
-      .sort((a,b)=>past(a)-past(b)||(past(a)?b.t-a.t:a.t-b.t));
-    renderList();
-  }catch(e){$('list').replaceChildren();$('lstatus').textContent='مقدرناش نحمل السجل، جرب خروج ودخول تاني'}
-}
-async function copyText(text){
-  $('lstatus').textContent='';
-  try{await navigator.clipboard.writeText(text);$('lstatus').textContent='اللينك اتنسخ'}
-  catch(e){prompt('انسخ اللينك',text)}
-  if($('lstatus').textContent)alert($('lstatus').textContent);
-}
-function renderList(){
-  const q=$('search').value.trim();
-  const rows=weddings.filter(o=>names(o).includes(q));
-  $('lstatus').textContent=rows.length?'':(q?'مفيش نتيجة':'لسه مفيش أفراح');
-  $('list').replaceChildren(...rows.map(o=>{
-    const el=document.createElement('details'); el.className='item'; el.open=o.id===openId; el.ontoggle=()=>{if(el.open)openId=o.id;else if(openId===o.id)openId=null};
-    const make=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
-    const date=new Date(o.when);
-    const head=make(el,'summary','');
-    make(head,'b',names(o));
-    make(head,'span',date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(past(o)?' (انتهى)':''));
-    make(el,'p','الساعة: '+date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}));
-    if(o.hall)make(el,'p','القاعة: '+o.hall);
-    if(o.place)make(el,'p','المكان: '+o.place);
-    const btn=(text,fn)=>{const x=make(el,'button',text);x.className='alt';x.onclick=fn};
-    const ownerUrl=secrets[o.id]?new URL('guests.html',base()).href+'#e='+o.id+'&k='+secrets[o.id]:'';
-    const qa=make(el,'div',''); qa.className='qa';
-    const q1=make(qa,'button','👁 معاينة الدعوة'); q1.className='alt'; q1.onclick=()=>{location.hash='p='+o.id};
-    if(ownerUrl){const q2=make(qa,'button','📊 صفحة صاحب المناسبة'); q2.className='alt'; q2.onclick=()=>{location.href=ownerUrl}}
-    const who=names(o), oc=(o.occasion||'').trim();
-    const guestMsg=url=>`${o.mode==='one'&&o.honor==='f'?'تتشرف':'يتشرف'} ${who} بدعوتكم${oc?' لحضور '+oc:''}\nالموعد: ${date.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} - ${date.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}\nالمكان: ${[o.hall,o.place].filter(Boolean).join('، ')}\n\nافتح الدعوة وأكد حضورك من هنا:\n${url}`;
-    const ownerMsg=url=>`لينك متابعة ردود المعازيم على دعوة ${who}:\n${url}`;
-    const wa=text=>window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
-    const links=[['لينك المعازيم',base()+'#i='+o.id,guestMsg]];
-    if(ownerUrl)links.push(['لينك صاحب المناسبة',ownerUrl,ownerMsg]);
-    links.forEach(([name,url,msg])=>{
-      const a=make(el,'a','🔗'); a.className='open-link'; a.href=url; a.target='_blank'; a.rel='noopener';
-      a.title='فتح '+name; a.setAttribute('aria-label','فتح '+name+' في صفحة جديدة');
-      make(el,'small',name);
-      btn('نسخ '+name,()=>copyText(url));
-      btn('💬 ابعت '+name+' على واتساب',()=>wa(msg(url)));
-    });
-    btn('تعديل',async()=>{clearHash();view('builder');await loadInvite(o.id);scrollTo(0,0)});
-    const del=make(el,'button','حذف الفرح'); del.className='alt danger';
-    del.onclick=async()=>{
-      if(!confirm('متأكد إنك عايز تمسح دعوة '+names(o)+'؟\nهيتمسح معاه لينك الدعوة وكل ردود المعازيم، ومينفعش يتسترجع'))return;
-      del.disabled=true; $('lstatus').textContent='جاري الحذف...';
-      try{
-        await fresh();
-        const rm=n=>fetch(`${DB_URL}/${n}/${o.id}.json?auth=${encodeURIComponent(token)}`,{method:'DELETE'});
-        const r=await rm('wedding_invites');
-        if(r.status===401||r.status===403){setToken(null);view('login');$('lmsg').textContent='سجل دخول تاني، ولو اتكرر يبقى الحساب مش متضاف كموظف';return}
-        if(!r.ok)throw 0;
-        await Promise.allSettled([rm('wedding_secrets'),rm('wedding_rsvps')]);
-        weddings=weddings.filter(w=>w.id!==o.id); delete secrets[o.id];
-        if(eventId===o.id)newInvite();
-        renderList();
-      }catch(e){del.disabled=false;$('lstatus').textContent='الحذف ماتمش، جرب تاني'}
-    };
-    return el;
-  }));
-}
-$('search').oninput=renderList;
 async function route(){
   const h=location.hash;
+  if(h==='#list'){location.replace('admin.html');return}
   if(!/^#[ipd]=/.test(h)){$('invite').classList.add('hide');clearInterval(timer);stopMusic()}
   try{
-    if(h.startsWith('#p=')){ // معاينة دعوة محفوظة (للموظف) من السجل
-      if(!token){view('login');return}
+    if(h.startsWith('#p=')){ // معاينة دعوة محفوظة (من صفحة الإدارة)
       const id=h.slice(3); if(!/^[a-f0-9]{12}$/.test(id))throw 0;
       const o=await getInvite(id); if(!o||!valid(o))throw 0;
       show({...o,id},true); return;
+    }
+    if(h.startsWith('#edit=')){ // تعديل دعوة بمفتاح التعديل الخاص بيها
+      const q=new URLSearchParams(h.slice(1)), id=q.get('edit')||'', ek=q.get('e')||'';
+      if(!/^[a-f0-9]{12}$/.test(id)||!/^k[a-f0-9]{24}$/.test(ek))throw 0;
+      view('builder'); await loadInvite(id,ek); scrollTo(0,0); return;
     }
     if(h.startsWith('#i=')){
       const id=h.slice(3); if(!/^[a-f0-9]{12}$/.test(id))throw 0;
@@ -736,11 +638,13 @@ async function route(){
       show({...o,id},false);
     }else if(h.startsWith('#d=')){ // لينكات النسخة الأولى
       const o=dec(h.slice(3)); if(!valid(o))throw 0; show(o,false);
-    }else view(token?(h==='#list'?'archive':'builder'):'login');
+    }else{
+      view('builder'); const m=recall();
+      if(m&&!eventId){history.replaceState(null,'','#edit='+m.id+'&e='+m.ek); await loadInvite(m.id,m.ek)}
+    }
   }catch(e){document.body.innerHTML='<p style="text-align:center;padding:60px 20px">الدعوة مش متاحة، تأكد من اللينك أو جرب تاني</p>'}
 }
 addEventListener('hashchange',route); route();
-addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()}); setInterval(fresh,300000); fresh();
 
 // ===== رقم الإصدار + تحديث تلقائي لو فيه نسخة أحدث =====
 document.getElementById('ver').textContent='الإصدار '+VERSION;

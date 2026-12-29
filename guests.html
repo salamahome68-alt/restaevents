@@ -80,7 +80,7 @@ body.one .sides,body.one .tabs{display:none!important}
 </div>
 <div id="ver"></div>
 <script>
-const VERSION='1.7'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='1.9'; // رقم الإصدار: غيّره مع كل تعديل
 // نفس اللينك اللي في index.html
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const $=id=>document.getElementById(id);
@@ -89,7 +89,7 @@ const q=new URLSearchParams(location.hash.slice(1)), id=q.get('e')||'', key=q.ge
 const title=(n,oc)=>$('title').textContent='حضور '+(oc?oc+': ':'')+n;
 let one=false; // دعوة طرف واحد: من غير طرف عريس وعروسة
 if(q.get('n'))title(q.get('n'));
-if(/^[a-f0-9]{12}$/.test(id))fetch(`${DB_URL}/wedding_invites/${id}.json`).then(r=>r.json()).then(o=>{
+if(/^[a-f0-9]{12}$/.test(id))fetch(`${DB_URL}/wedding_invites/${id}/b.json`).then(r=>r.json()).then(o=>{
   if(!o||!o.groom)return;
   one=o.mode==='one'; document.body.classList.toggle('one',one);
   title([o.groom,o.bride].filter(Boolean).join(' و '),(o.occasion||'').trim());
@@ -118,7 +118,7 @@ function render(){
 }
 document.querySelectorAll('#tabs button').forEach(bt=>bt.onclick=()=>{cur=bt.dataset.s; render()});
 async function load(){
-  if(!/^[a-f0-9]{12}$/.test(id)||!/^z[a-f0-9]{24}$/.test(key)){$('msg').textContent='اللينك مش سليم';return}
+  if(!/^[a-f0-9]{12}$/.test(id)||!/^[zk][a-f0-9]{24}$/.test(key)){$('msg').textContent='اللينك مش سليم';return}
   if(!DB_URL){$('msg').textContent='قاعدة البيانات لسه مش متوصلة';return}
   try{
     const r=await fetch(`${DB_URL}/wedding_rsvps/${id}.json?orderBy="$key"&endAt="${key}"`); if(!r.ok)throw 0;
