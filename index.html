@@ -201,6 +201,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
     <label for="elink">لينك تعديل الدعوة (احتفظ بيه، بيه بس تقدر تعدّل)</label><input id="elink" dir="ltr" readonly><button class="alt" data-copy="elink">نسخ لينك التعديل</button>
     <label for="olink">لينك متابعة ردود المعازيم (ليك إنت)</label><input id="olink" dir="ltr" readonly><button class="alt" data-copy="olink">نسخ لينك المتابعة</button>
     <a class="btn alt" id="oopen" href="guests.html" target="_blank" rel="noopener">📊 افتح صفحة المتابعة</a>
+    <button class="alt" id="wame">💬 ابعت لينكاتي لنفسي على واتساب</button>
     <button id="del" class="alt danger">حذف الدعوة نهائيًا</button>
   </div>
 </div>
@@ -280,7 +281,7 @@ textarea{display:block;width:100%;min-height:90px;resize:vertical;line-height:1.
 
 <div id="ver"></div>
 <script>
-const VERSION='3.2'; // رقم الإصدار: غيّره مع كل تعديل
+const VERSION='3.5'; // رقم الإصدار: غيّره مع كل تعديل
 // حط هنا لينك قاعدة البيانات، مثال: https://xxxx-default-rtdb.firebaseio.com
 const DB_URL="https://invitation-33634-default-rtdb.europe-west1.firebasedatabase.app";
 const $=id=>document.getElementById(id);
@@ -509,6 +510,10 @@ $('copy').onclick=async()=>{
   }catch(e){$('msg').textContent='الحفظ ماتمش، جرب تاني'}
   finally{$('copy').disabled=false}
 };
+$('wame').onclick=()=>{
+  const msg=`لينكات دعوة ${names(read())} (احتفظ بالرسالة دي):\n\nلينك الدعوة للمعازيم:\n${$('link').value}\n\nلينك تعديل الدعوة (متشاركوش مع حد):\n${$('elink').value}\n\nلينك متابعة ردود المعازيم (متشاركوش مع حد):\n${$('olink').value}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+};
 $('wa').onclick=()=>{
   const o=read(), w=new Date(o.when), who=names(o), oc=(o.occasion||'').trim();
   const msg=`${o.mode==='one'&&o.honor==='f'?'تتشرف':'يتشرف'} ${who} بدعوتكم${oc?' لحضور '+oc:''}\nالموعد: ${w.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} - ${w.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}\nالمكان: ${[o.hall,o.place].filter(Boolean).join('، ')}\n\nافتح الدعوة وأكد حضورك من هنا:\n${$('link').value}`;
@@ -565,13 +570,7 @@ function playOpen(){
   $('fx').classList.add('play'); $('envbox').classList.add('play');
   openTimer=setTimeout(()=>{$('cover').classList.add('open');$('fx').classList.add('hide')},OPEN_MS[op]);
 }
-// ملء الشاشة للمعزوم: لازم يتطلب من لمسة، ولو المتصفح مش بيدعمه (زي الآيفون) الدعوة بتفتح عادي
-function goFull(){
-  const d=document.documentElement, f=d.requestFullscreen||d.webkitRequestFullscreen;
-  if(!f||preview)return;
-  try{const p=f.call(d,{navigationUI:'hide'});if(p)p.catch(()=>{})}catch(e){}
-}
-$('open').onclick=()=>{goFull();startMusic();playOpen()};
+$('open').onclick=()=>{startMusic();playOpen()};
 // زرار التنبيه: بيختفي لما المعزوم يوصل لخانات التسجيل
 $('more').onclick=()=>$('rsvp').scrollIntoView({behavior:'smooth'});
 if('IntersectionObserver' in window)new IntersectionObserver(([e])=>$('more').classList.toggle('off',e.isIntersecting),{rootMargin:'0px 0px -140px 0px'}).observe($('rsvp'));
